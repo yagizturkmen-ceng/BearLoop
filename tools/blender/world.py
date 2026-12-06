@@ -117,19 +117,39 @@ def mat_flat(name, rgb, rough=0.8, fog=True):
         fogged(m, p.outputs[0])
     return m
 
+def mat_blade(P):
+    # ot teli: dibi koyu, ucu açık; tel başına rastgele ton
+    m = bpy.data.materials.new('blade'); m.use_nodes = True
+    nt = m.node_tree; p = nt.nodes['Principled BSDF']
+    hi = node(nt, 'ShaderNodeHairInfo')
+    rp = node(nt, 'ShaderNodeValToRGB')
+    g, g2 = P['grass'], P['grass2']
+    rp.color_ramp.elements[0].color = (g[0] * 0.35, g[1] * 0.4, g[2] * 0.35, 1)
+    rp.color_ramp.elements[1].color = tuple(min(1, c * 1.45) for c in g2) + (1,)
+    nt.links.new(hi.outputs['Intercept'], rp.inputs['Fac'])
+    rnd = node(nt, 'ShaderNodeValToRGB')
+    rnd.color_ramp.elements[0].color = (0.85, 0.9, 0.7, 1); rnd.color_ramp.elements[1].color = (1.15, 1.05, 0.75, 1)
+    nt.links.new(hi.outputs['Random'], rnd.inputs['Fac'])
+    mx = node(nt, 'ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
+    nt.links.new(rp.outputs['Color'], mx.inputs[6]); nt.links.new(rnd.outputs['Color'], mx.inputs[7])
+    nt.links.new(mx.outputs[2], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = 0.6
+    fogged(m, p.outputs[0])
+    return m
+
 def mat_dirt(P):
     # yol: toprak, iki tekerlek izi, kenarlara doğru çimen karışımı
     m = bpy.data.materials.new('dirt'); m.use_nodes = True
     nt = m.node_tree; p = nt.nodes['Principled BSDF']
     tc = node(nt, 'ShaderNodeTexCoord')
     sep = node(nt, 'ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
-    nz = node(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 8
+    nz = node(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 5.0; nz.inputs['Detail'].default_value = 12
     nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
     vo = node(nt, 'ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 14.0
     nt.links.new(tc.outputs['Object'], vo.inputs['Vector'])
     base = node(nt, 'ShaderNodeValToRGB')
     d = P['dirt']
-    base.color_ramp.elements[0].color = (d[0] * 0.7, d[1] * 0.7, d[2] * 0.7, 1)
+    base.color_ramp.elements[0].color = (d[0] * 0.55, d[1] * 0.55, d[2] * 0.55, 1)
     base.color_ramp.elements[1].color = (min(1, d[0] * 1.35), min(1, d[1] * 1.3), min(1, d[2] * 1.25), 1)
     nt.links.new(nz.outputs['Fac'], base.inputs['Fac'])
     # kenar: |x| ROAD_W'ye yaklaştıkça çimen
@@ -157,7 +177,7 @@ def mat_dirt(P):
     dark.inputs[7].default_value = (0.55, 0.45, 0.38, 1)
     nt.links.new(dark.outputs[2], p.inputs['Base Color'])
     p.inputs['Roughness'].default_value = 0.95
-    bm = node(nt, 'ShaderNodeBump'); bm.inputs['Strength'].default_value = 0.5
+    bm = node(nt, 'ShaderNodeBump'); bm.inputs['Strength'].default_value = 0.8
     nt.links.new(vo.outputs['Distance'], bm.inputs['Height']); nt.links.new(bm.outputs['Normal'], p.inputs['Normal'])
     fogged(m, p.outputs[0])
     return m
@@ -308,8 +328,47 @@ def build(biome):
     mg = mat_noise('grass', P['grass'], P['grass2'], scale=1.6, detail=8, bump=0.4)
     terrain(-60, 60, 0.5, CREST + 30, 120, 90, lambda x, y: ground_h(x, y) - (0.06 if abs(x) < ROAD_W + 0.2 else 0.0), mg, 'field')
     md = mat_dirt(P)
-    road = terrain(-ROAD_W - 0.4, ROAD_W + 0.4, 0.5, CREST + 12, 24, 120,
-                   lambda x, y: ground_h(0, y) + 0.04 + 0.006 * math.sin(x * 3.1 + y * 1.7), md, 'road')
+    def road_h(x, y):
+        ax = abs(x)
+        rut = -0.055 * math.exp(-((ax - 0.95) / 0.17) ** 2)          # tekerlek izi çukuru
+        hump = 0.025 * math.exp(-(x / 0.45) ** 2)                    # orta tümsek
+        bumps = 0.008 * math.sin(x * 7.3 + y * 2.9) * math.sin(y * 5.1 - x * 3.7)
+        edge = 0.0
+        return ground_h(0, y) + 0.06 + rut + hump + bumps + edge
+    road = terrain(-ROAD_W - 0.15, ROAD_W + 0.15, 0.5, CREST + 12, 80, 260, road_h, md, 'road')
+    # çakıllar ve (sonbaharda) yapraklar: tek ağ içinde gerçek geometri
+    mgrav = mat_noise('gravel', tuple(c * 0.9 for c in P['dirt']), tuple(min(1, c * 1.5 + 0.08) for c in P['dirt']), scale=9, bump=0.5)
+    def pebbles(n, rmin, rmax, seed, flat, m, name, leaf=False):
+        r = random.Random(seed); V = []; F = []
+        for _ in range(n):
+            x = r.uniform(-ROAD_W + 0.05, ROAD_W - 0.05); y = r.uniform(1.0, CREST - 0.5)
+            if leaf and r.random() < 0.6:
+                x = r.choice((-1, 1)) * r.uniform(ROAD_W - 0.5, ROAD_W - 0.05)   # kenarlarda birikir
+            if not leaf and r.random() < 0.55:
+                x = r.choice((-1, 1)) * (0.95 + r.gauss(0, 0.25))   # izlerde toplanır
+            rad = r.uniform(rmin, rmax) * (1 + y / 10.0); z = road_h(x, y); a = r.uniform(0, 6.28)
+            ca, sa = math.cos(a), math.sin(a); base = len(V)
+            if leaf:
+                k = 6
+                V.append((x, y, z + 0.004))
+                for i in range(k):
+                    t = i * 6.283 / k; lx = math.cos(t) * rad; ly = math.sin(t) * rad * 0.55
+                    V.append((x + lx * ca - ly * sa, y + lx * sa + ly * ca, z + 0.004 + r.uniform(0, 0.01)))
+                for i in range(k):
+                    F.append((base, base + 1 + i, base + 1 + (i + 1) % k))
+            else:
+                k = 6
+                V.append((x, y, z + rad * flat))
+                for i in range(k):
+                    t = i * 6.283 / k + a; rr = rad * r.uniform(0.75, 1.15)
+                    V.append((x + math.cos(t) * rr, y + math.sin(t) * rr * 0.85, z + rad * flat * 0.35))
+                for i in range(k):
+                    F.append((base, base + 1 + i, base + 1 + (i + 1) % k))
+        return obj_from(name, V, F, m)
+    pebbles(520, 0.016, 0.036, 11, 0.7, mgrav, 'gravel')
+    if biome == 'b':
+        mleafg = mat_noise('fallen', (0.75, 0.22, 0.04), (0.98, 0.62, 0.12), scale=5, bump=0.1)
+        pebbles(260, 0.04, 0.07, 13, 0, mleafg, 'leaves', leaf=True)
 
     # kenar taşları, çakıllar
     mstone = mat_noise('stone', (0.35, 0.34, 0.33), (0.62, 0.6, 0.57), scale=6, bump=0.6)
@@ -326,19 +385,22 @@ def build(biome):
     # çimen öbekleri ve çiçekler yol kenarında (parçacık saç)
     strip_l = terrain(-6.5, -ROAD_W - 0.1, 0.5, CREST, 20, 60, lambda x, y: ground_h(x, y) + 0.005, mg, 'strip_l')
     strip_r = terrain(ROAD_W + 0.1, 6.5, 0.5, CREST, 20, 60, lambda x, y: ground_h(x, y) + 0.005, mg, 'strip_r')
-    mblade = mat_noise('blade', P['grass'], tuple(min(1, c * 1.5) for c in P['grass2']), scale=8, bump=0.0)
+    mblade = mat_blade(P)
     for st in (strip_l, strip_r):
         st.data.materials.append(mblade)
         ps = st.modifiers.new('hair', 'PARTICLE_SYSTEM').particle_system.settings
-        ps.type = 'HAIR'; ps.count = 9000; ps.hair_length = 0.22; ps.material = 2
-        ps.child_type = 'NONE'
-        try:
-            ps.root_radius = 0.012; ps.tip_radius = 0.0
-        except Exception:
-            pass
+        ps.type = 'HAIR'; ps.count = 14000; ps.hair_length = 0.07; ps.material = 2
+        ps.child_type = 'INTERPOLATED'; ps.rendered_child_count = 10; ps.child_length = 1.0
+        ps.child_length_threshold = 0.4; ps.clump_factor = 0.55; ps.roughness_2 = 0.08; ps.roughness_endpoint = 0.04
+        ps.child_radius = 0.12
+        for k, v in (('radius_scale', 0.02), ('root_radius', 0.6), ('tip_radius', 0.0)):
+            try:
+                setattr(ps, k, v)
+            except Exception as e:
+                print('hair', k, e)
         ps.use_advanced_hair = True
         ps.brownian_factor = 0.05
-        ps.factor_random = 0.3
+        ps.factor_random = 0.04
     flower_cols = [(1, 0.9, 0.95), (1.0, 0.85, 0.2), (0.75, 0.6, 1.0), (1.0, 0.45, 0.5)]
     if biome == 'c':
         flower_cols = [(0.6, 0.6, 0.8)]
@@ -405,6 +467,11 @@ def build(biome):
             except Exception:
                 pass
 
+    if os.environ.get('DBG'):
+        dg = bpy.context.evaluated_depsgraph_get()
+        from collections import Counter
+        print('INST', Counter(i.object.name for i in dg.object_instances if i.is_instance))
+        return
     bpy.context.scene.render.filepath = os.path.join(OUT, 'bg_%s.png' % biome)
     bpy.ops.render.render(write_still=True)
     print('RENDERED', biome, flush=True)
