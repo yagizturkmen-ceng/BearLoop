@@ -7,6 +7,9 @@
 var TEXT = {
     tr: {
         logo: 'BearLoop',
+        close: 'Kıl payı! +2',
+        easy_on: 'Kolay mod: Açık',
+        easy_off: 'Kolay mod: Kapalı',
         tasks_btn: 'Görev',
         shop_btn: 'Dükkân',
         tasks_title: 'Günlük görevler',
@@ -61,6 +64,9 @@ var TEXT = {
     },
     en: {
         logo: 'BearLoop',
+        close: 'Close call! +2',
+        easy_on: 'Easy mode: On',
+        easy_off: 'Easy mode: Off',
         tasks_btn: 'Tasks',
         shop_btn: 'Shop',
         tasks_title: 'Daily tasks',
@@ -121,6 +127,7 @@ var STYLE = {
     play: 'btnbig', cont_btn: 'btnbig', resume_btn: 'btnbig', retry_btn: 'btnbig',
     new_run: 'btn', revive: 'btn', lang: 'btn', vib_on: 'btn', vib_soft: 'btn', vib_off: 'btn', back: 'btnbig',
     how_s: 'btnsm', settings_btn: 'btnxs', tasks_btn: 'btnxs', shop_btn: 'btnxs', how: 'btn',
+    close: 'name', easy_on: 'btn', easy_off: 'btn',
     tasks_title: 'title', shop_title: 'title', streak: 'hint', days: 'hint',
     t_score: 'task', t_honey_run: 'task', t_honey_day: 'task', t_jumps: 'task', t_slides: 'task', t_powers: 'task', t_runs: 'task',
     buy: 'btnbig', wear: 'btnbig', worn: 'btn',

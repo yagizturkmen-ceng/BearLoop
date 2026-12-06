@@ -38,6 +38,10 @@ var C = {
     COUNT_FRAMES: 15,        // geri sayımda her sayı ~0.6 sn (3-2-1)
     // Ekrandaki sabit görsel yuvaları: saat her karede öğe yaratmaz, bu yuvaları yeniden kullanır
     ITEM_SLOTS: 12,
+    EASY_SPEED: 0.8,         // kolay mod: tüm hızlar bu oranda
+    CLOSE_FRAMES: 8,         // kıl payı: engel gelmeden en geç bu kadar kare önce kaçılmış
+    CLOSE_HONEY: 2,
+    CLOSE_SHOW: 25,          // "Kıl payı!" yazısı süresi (kare)
     PAT_FROM: 400,           // desenler bu kareden sonra
     PAT_DZ: 0.32,            // desen içi en az z aralığı
     PAT_REACT: 16,           // hızlıyken aralık = hız * bu kadar kare
@@ -149,6 +153,13 @@ function newGame(opts) {
         frame: 0,
         objs: [],
         outfit: opts.outfit && Outfits.ready(opts.outfit) ? opts.outfit : 'classic',
+        easy: !!opts.easy,   // kolay mod (Ayarlar)
+        prevLane: 0,         // kıl payı takibi
+        lastMoveF: -999,
+        jumpF: -999,
+        slideF: -999,
+        closeT: 0,
+        nClose: 0,
         nJump: 0,            // günlük görevler için sayaçlar
         nSlide: 0,
         nPower: 0,
@@ -194,6 +205,7 @@ function input(s, action) {
             s.act = 'prep';
             s.actT = C.PREP_FRAMES;
             s.nJump++;
+            s.jumpF = s.frame;
         }
     } else if (action === 'slide') {
         if (s.act === 'air' || s.act === 'prep') {
@@ -202,6 +214,7 @@ function input(s, action) {
         } else {
             if (s.act !== 'slide') {
                 s.nSlide++;
+                s.slideF = s.frame;
             }
             s.act = 'slide';
             s.actT = C.SLIDE_FRAMES;
@@ -223,6 +236,8 @@ function moveLane(s, dir, ev) {
             return;
         }
     }
+    s.prevLane = s.lane;
+    s.lastMoveF = s.frame;
     s.lane = next;
 }
 
@@ -286,7 +301,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit'];
+    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -344,7 +359,7 @@ function step(s) {
     }
     s.frame++;
     if (s.tut === 0) {
-        s.speed = C.START_SPEED + (C.MAX_SPEED - C.START_SPEED) * level(s);
+        s.speed = (C.START_SPEED + (C.MAX_SPEED - C.START_SPEED) * level(s)) * (s.easy ? C.EASY_SPEED : 1);
     }
     stepAction(s);
     if (s.stumbleT > 0) {
@@ -401,11 +416,28 @@ function step(s) {
                 }
             }
         }
+        // kıl payı: engel hiç çarpmadan geçti ve oyuncu son anda kaçmıştı
+        if (!o.done && !o.passed && o.z > C.HIT_Z_MAX && s.tut === 0) {
+            o.passed = true;
+            var late = (o.type === 'rock' && o.lane === s.prevLane && s.frame - s.lastMoveF <= C.CLOSE_FRAMES) ||
+                       (o.type === 'log' && s.frame - s.jumpF <= C.CLOSE_FRAMES + C.AIR_FRAMES / 2) ||
+                       (o.type === 'branch' && s.frame - s.slideF <= C.CLOSE_FRAMES + 4);
+            if (late) {
+                s.honey += C.CLOSE_HONEY;
+                s.score += 25 * mult;
+                s.nClose++;
+                s.closeT = C.CLOSE_SHOW;
+                ev.push('close');
+            }
+        }
         if (o.z < 1.15) {
             keep.push(o);
         }
     }
     s.objs = keep;
+    if (s.closeT > 0) {
+        s.closeT--;
+    }
 
     if (s.frame % 5 === 0) {
         s.score += mult;
@@ -748,7 +780,8 @@ function view(s) {
             magnet: s.magnetT > 0,
             x2: s.x2T > 0,
             count: s.count > 0 ? Math.ceil(s.count / C.COUNT_FRAMES) : 0,
-            tip: tipOf(s)
+            tip: tipOf(s),
+            close: s.closeT > 0
         }
     };
 }

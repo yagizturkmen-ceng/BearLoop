@@ -385,6 +385,10 @@ export default {
             this.save.settings.lang = this.lang;
             this.saveAll();
             this.renderUi();
+        } else if (act === 'easy') {
+            this.save.settings.easy = !this.save.settings.easy;
+            this.saveAll();
+            this.renderUi();
         } else if (act === 'vib') {
             var v = this.save.settings.vib;
             this.save.settings.vib = v === 'on' ? 'soft' : (v === 'soft' ? 'off' : 'on');
@@ -402,7 +406,7 @@ export default {
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         this.clearRun();
-        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit });
+        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy });
         this.message = '';
         this.play();
     },
@@ -461,7 +465,7 @@ export default {
     },
     startGame: function () {
         this.clearRun();
-        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit });
+        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy });
         this.message = '';
         this.play();
     },
@@ -546,7 +550,7 @@ export default {
             var e = events[i];
             if (e === 'stumble') {
                 buzz(this.save.settings.vib, 'stumble');
-            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick') {
+            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick' || e === 'close') {
                 buzz(this.save.settings.vib, 'tap');
             } else if (e === 'go') {
                 buzz(this.save.settings.vib, 'go');
@@ -703,6 +707,8 @@ export default {
             msg: this.message || 'hit',
             vib: this.save ? this.save.settings.vib : 'on',
             tip: h.tip,
+            close: !!h.close,
+            easy: this.save ? this.save.settings.easy : false,
             outfit: this.save ? this.save.outfit : 'classic'
         };
         var extra = '';
@@ -719,7 +725,7 @@ export default {
         }
         var i;
         var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
-            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit : '') + '|' + extra;
+            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + extra;
         if (sig === this.uiSig) {
             return;          // yalnızca değişince yeniden yerleştir
         }

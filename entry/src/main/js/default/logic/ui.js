@@ -142,6 +142,8 @@ function layout(st) {
         row([icon(HONEY_ICON), part(digits('gold', st.honey))], 98, 6, sp);
         if (st.tip && st.screen === 'play') {
             button(sp, pills, L, 'tip_' + st.tip, 'g_tip', CX, 174, '');
+        } else if (st.close && st.screen === 'play') {
+            center(sp, L, 'close', 156);
         }
     }
     if (st.screen === 'pause') {
@@ -225,11 +227,12 @@ function layout(st) {
             statRow(L, st.best, st.total, 362, sp);
         }
     } else if (st.screen === 'settings') {
-        center(sp, L, 'settings', 104);
-        button(sp, pills, L, 'lang', 'c_l', CX, 184, 'lang');
-        button(sp, pills, L, 'vib_' + st.vib, 'c_l', CX, 244, 'vib');
-        button(sp, pills, L, 'how', 'c_l', CX, 304, 'tutorial');
-        button(sp, pills, L, 'back', 'g_s', CX, 372, 'back');
+        center(sp, L, 'settings', 92);
+        button(sp, pills, L, 'lang', 'c_l', CX, 156, 'lang');
+        button(sp, pills, L, 'vib_' + st.vib, 'c_l', CX, 210, 'vib');
+        button(sp, pills, L, st.easy ? 'easy_on' : 'easy_off', 'c_l', CX, 264, 'easy');
+        button(sp, pills, L, 'how', 'c_l', CX, 318, 'tutorial');
+        button(sp, pills, L, 'back', 'g_s', CX, 384, 'back');
     }
     return { sprites: sp.slice(0, UI_SLOTS), pills: pills.slice(0, PILL_SLOTS) };
 }

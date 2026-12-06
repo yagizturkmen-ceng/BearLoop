@@ -135,6 +135,10 @@ export default {
     50,
     37
    ],
+   "close": [
+    166,
+    39
+   ],
    "cont_btn": [
     116,
     37
@@ -142,6 +146,14 @@ export default {
    "days": [
     43,
     28
+   ],
+   "easy_off": [
+    166,
+    31
+   ],
+   "easy_on": [
+    159,
+    31
    ],
    "hint1": [
     187,
@@ -345,6 +357,10 @@ export default {
     32,
     37
    ],
+   "close": [
+    133,
+    39
+   ],
    "cont_btn": [
     126,
     37
@@ -352,6 +368,14 @@ export default {
    "days": [
     36,
     28
+   ],
+   "easy_off": [
+    188,
+    31
+   ],
+   "easy_on": [
+    171,
+    31
    ],
    "hint1": [
     212,
