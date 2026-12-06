@@ -9,7 +9,6 @@
   },
   "deviceConfig": {},
   "module": {
-    "package": "com.yagiz.bearloop",
     "deviceType": [
       "liteWearable"
     ],
