@@ -38,9 +38,9 @@ PAL = {
               dirt=(0.45, 0.28, 0.15), mount=(0.55, 0.38, 0.45), tree='round', leaf=(0.85, 0.35, 0.06),
               world_e=0.8, disc=(1.0, 0.75, 0.4), disc_pos=(-30, 260, 22), clouds=0.45, stars=0),
     'c': dict(sky_top=(0.01, 0.015, 0.06), sky_hor=(0.08, 0.10, 0.28), fog=(0.06, 0.08, 0.20), sun=(0.55, 0.65, 1.0),
-              sun_e=0.9, sun_dir=(0.5, 1.0, -0.6), grass=(0.04, 0.12, 0.08), grass2=(0.07, 0.18, 0.10),
-              dirt=(0.20, 0.14, 0.11), mount=(0.07, 0.08, 0.18), tree='pine', leaf=(0.03, 0.12, 0.08),
-              world_e=0.35, disc=(0.95, 0.95, 0.85), disc_pos=(60, 260, 80), clouds=0.15, stars=1),
+              sun_e=1.8, sun_dir=(0.5, 1.0, -0.6), grass=(0.05, 0.14, 0.09), grass2=(0.08, 0.20, 0.11),
+              dirt=(0.36, 0.27, 0.21), mount=(0.07, 0.08, 0.18), tree='pine', leaf=(0.03, 0.12, 0.08),
+              world_e=0.5, disc=(0.95, 0.95, 0.85), disc_pos=(60, 260, 80), clouds=0.15, stars=1),
 }
 
 def reset():
@@ -409,5 +409,37 @@ def build(biome):
     bpy.ops.render.render(write_still=True)
     print('RENDERED', biome, flush=True)
 
+def tree_sprite(biome):
+    # yol kenarı ağacı: şeffaf zeminde tek ağaç, oyunun tree_<biome> sprite'ı için
+    P = PAL[biome]
+    reset()
+    sc = bpy.context.scene
+    sc.render.film_transparent = True
+    sc.render.resolution_x = 360; sc.render.resolution_y = 600
+    FOG.update(color=P['fog'], dist=1e6, e=0.0)
+    world(P)
+    rng = random.Random(3)
+    mtrunk = mat_noise('trunk', (0.18, 0.11, 0.06), (0.32, 0.2, 0.11), scale=12)
+    leaf2 = tuple(min(1, c * 1.6 + 0.04) for c in P['leaf'])
+    mleaf = mat_noise('leaf', P['leaf'], leaf2, scale=3.5, detail=4, bump=0.5)
+    if P['tree'] == 'pine':
+        parts = pine((0, 0, 0), 1.0, mleaf, mtrunk, rng)
+        top = 2.3
+    else:
+        parts = round_tree((0, 0, 0), 0.85, mleaf, mtrunk, rng)
+        top = 2.1
+    bpy.ops.object.camera_add(location=(0, -12, top / 2), rotation=(math.radians(90), 0, 0))
+    cam = bpy.context.active_object; cam.data.type = 'ORTHO'; cam.data.ortho_scale = top * 1.08
+    sc.camera = cam
+    bpy.ops.object.light_add(type='SUN', location=(0, 0, 10))
+    sun = bpy.context.active_object; sun.data.energy = max(2.5, P['sun_e']); sun.data.color = P['sun']
+    sun.rotation_euler = Vector((-0.6, 0.7, -0.6)).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.filepath = os.path.join(OUT, 'tree_%s.png' % biome)
+    bpy.ops.render.render(write_still=True)
+    print('TREE', biome, flush=True)
+
 for b in BIOMES:
-    build(b)
+    if '--trees' in sys.argv:
+        tree_sprite(b)
+    else:
+        build(b)
