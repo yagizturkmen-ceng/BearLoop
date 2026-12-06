@@ -6,12 +6,25 @@ Huawei Watch GT4 için özgün bir sonsuz koşu oyunu. Bolu ormanlarında bir ay
 
 | Hareket | Ne yapar |
 |---|---|
-| Sola / sağa kaydır | Şerit değiştir |
-| Dokun veya yukarı kaydır | Zıpla |
-| Menüde dokun | Oyunu başlat |
+| Sola / sağa kaydır | Şerit değiştir (yumuşak geçiş) |
+| Dokun veya yukarı kaydır | Zıpla (çömelme → zıplama → iniş) |
+| Aşağı kaydır | Kay (havadayken: hızlı iniş) |
+| Uzun bas | Duraklat, dokununca devam |
 | Menüde sağa kaydır | Uygulamadan çık |
 
-Puan: koştuğun mesafe + her bal için 10 puan.
+## Oyun özellikleri
+
+- **Üç şerit, üç engel türü:** kaya (şerit değiştir), devrik kütük (zıpla), alçak dal (altından kay)
+- **Bal dizileri:** şeritlerde art arda 5 bal; her bal 10 puan
+- **Güç artırıcılar (10 sn):** kalkan (bir çarpmayı affeder), mıknatıs (tüm şeritlerdeki balı çeker), x2 (puanı ikiye katlar)
+- **Tökezleme ve arı sürüsü:** burnunun dibindeki kayanın olduğu şeride geçmeye çalışırsan tökezlersin, arılar peşine düşer; arılar peşindeyken bir kez daha tökezlersen oyun biter
+- **Bal ile devam:** toplanan bal birikir; oyun bitince 30 bal harcayıp bir kez kaldığın yerden devam edebilirsin
+- **Değişen dünya:** her 700 puanda sahne değişir: sabah orman yolu → sonbahar Bolu ormanı → gece ateşböcekli orman
+- **Artan hız:** koşu uzadıkça hız ve koşma adımı hızlanır
+- **Titreşim:** çarpma, tökezleme ve güç alırken kısa titreşim
+- **Kalıcı kayıt:** rekor skor ve toplam bal saatte saklanır
+
+Bu özellikler sonsuz koşu türünün yaygın mekaniklerinden esinlenerek bu proje için sıfırdan yazıldı; başka bir projeden kod alınmadı.
 
 ## Teknoloji
 
@@ -23,19 +36,20 @@ Puan: koştuğun mesafe + her bal için 10 puan.
 
 ## Görseller
 
-Tüm görseller özgün ve bu repodaki Python betikleriyle (`tools/`) üretiliyor:
+Ayı kareleri ve üç dünya arka planı Figma'da tasarlandı ve oradan aktarıldı. Diğer görseller bu repodaki Python betikleriyle (`tools/`) üretiliyor:
 
-- `bg.png`: gün doğumu gökyüzü, katmanlı dağlar, orman şeridi, çimen ve perspektifli toprak yol
-- `bear_run1/2.png`, `bear_jump.png`: arkadan görünen ayı (sarı atkı, kırmızı sırt çantası), iki kareli koşma ve zıplama
-- `bear_face.png`: menüdeki ayı portresi
+- `bg_a/b/c.png` (Figma): sabah, sonbahar ve gece sahneleri
+- `bear_run1/2`, `bear_crouch`, `bear_jump`, `bear_land` (Figma): koşma döngüsü ve yumuşak zıplama geçişi; `bear_slide` kayma karesi
+- `tree_a/b/c_*`: her sahnenin yol kenarı ağacı, 9 boyutta
+- `branch_*`, `pu_*`, `hud_*`, `bees_*`: alçak dal, güç artırıcılar, gösterge simgeleri, arı sürüsü
 - `rock_*`, `log_*`, `honey_*`, `tree_*`: kaya, devrik kütük, bal kavanozu ve yol kenarı çamı, her biri 9 farklı boyutta
 
 GT4 gerçek 3D çalıştıramıyor, o yüzden derinlik hissi 2.5D ile veriliyor: nesneler ufuktan gelirken her karede bir büyük boyuta geçiyor, çamlar yol kenarından akıyor. Lite Wearable'da `image` ölçeklemesi garantili olmadığı için boyutlar önceden çizildi. Görselleri yeniden üretmek için:
 
 ```
 pip install pillow
-python tools/art.py entry/src/main/js/default/common
-python tools/sprites.py entry/src/main/js/default/common
+python tools/art.py entry/src/main/js/default/common          # kaya, kütük, bal
+python tools/build_assets.py <figma_export> entry/src/main/js/default/common
 ```
 
 ## Proje yapısı

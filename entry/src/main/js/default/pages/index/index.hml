@@ -1,43 +1,60 @@
 <!-- Run Bear - ana sahne (466x466) -->
-<stack class="screen" onclick="onTap" onswipe="onSwipe">
-    <!-- arka plan: gökyüzü, dağlar, orman, toprak yol (common/bg.png) -->
-    <image class="bg" src="/common/bg.png"></image>
+<stack class="screen" onclick="onTap" onswipe="onSwipe" onlongpress="onLongPress">
+    <!-- arka plan: koşu ilerledikçe sabah, sonbahar, gece (common/bg_*.png) -->
+    <image class="bg" src="{{bgSrc}}"></image>
 
     <!-- yol izleri (hareket hissi) -->
     <div for="{{marks}}" class="mark"
          style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
 
-    <!-- yol kenarı çamları -->
+    <!-- yol kenarı ağaçları -->
     <image for="{{trees}}" src="{{$item.src}}"
            style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></image>
 
-    <!-- engeller ve ballar -->
+    <!-- engeller, bal ve güç artırıcılar -->
     <image for="{{items}}" src="{{$item.src}}"
            style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></image>
 
-    <!-- ayı: gölge + koşma kareleri (common/bear_*.png) -->
+    <!-- ayı: gölge + animasyon kareleri -->
     <div class="shadow" style="left: {{shadowX}}px; width: {{shadowW}}px;"></div>
-    <image class="bear" src="{{bearSrc}}" style="left: {{playerX}}px; top: {{playerY}}px;"></image>
+    <image src="{{bearSrc}}"
+           style="left: {{playerX}}px; top: {{playerY}}px; width: {{bearW}}px; height: {{bearH}}px;"></image>
 
-    <!-- skor -->
+    <!-- tökezleyince peşine düşen arılar -->
+    <image if="{{showBees}}" class="bees" src="{{beesSrc}}" style="left: {{beesX}}px; top: {{beesY}}px;"></image>
+
+    <!-- skor ve aktif güçler -->
     <text class="score" if="{{isPlay}}">{{score}}</text>
     <text class="honey" if="{{isPlay}}">Bal {{honey}}</text>
+    <image class="hud hud-shield" if="{{hasShield}}" src="/common/hud_shield.png"></image>
+    <image class="hud hud-magnet" if="{{hasMagnet}}" src="/common/hud_magnet.png"></image>
+    <image class="hud hud-x2" if="{{hasX2}}" src="/common/hud_x2.png"></image>
 
     <!-- menü -->
     <div class="panel" if="{{isMenu}}">
-        <image class="face" src="/common/bear_face.png"></image>
+        <image class="menu-bear" src="/common/bear_menu.png"></image>
         <text class="title">Run Bear</text>
-        <text class="hint">Kaydır: şerit değiştir</text>
+        <text class="hint">Sola / sağa kaydır: şerit</text>
         <text class="hint">Dokun / yukarı: zıpla</text>
-        <text class="best">Rekor {{best}}</text>
+        <text class="hint">Aşağı kaydır: kay</text>
+        <text class="hint">Uzun bas: duraklat</text>
+        <text class="best">Rekor {{best}} · Bal {{totalHoney}}</text>
         <text class="start">Başlamak için dokun</text>
+    </div>
+
+    <!-- duraklatma -->
+    <div class="panel small" if="{{isPause}}">
+        <text class="title">Duraklatıldı</text>
+        <text class="start">Devam için dokun</text>
     </div>
 
     <!-- oyun sonu -->
     <div class="panel" if="{{isOver}}">
         <text class="title">{{message}}</text>
         <text class="big">{{score}}</text>
+        <text class="hint">Bal +{{runHoney}} · Toplam {{totalHoney}}</text>
         <text class="best">Rekor {{best}}</text>
+        <text class="revive" if="{{canRevive}}" onclick="onRevive">Devam et (30 bal)</text>
         <text class="start">Tekrar için dokun</text>
     </div>
 </stack>

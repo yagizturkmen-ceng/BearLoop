@@ -127,5 +127,5 @@ def export(name,fn,size):
     for i,s in enumerate(BUCKETS):
         w=max(4,round(size[0]*s)); h=max(4,round(size[1]*s))
         big.resize((w,h),Image.LANCZOS).save('%s/%s_%d.png'%(OUT,name,i),optimize=True)
-background()
-export('rock',rock,(70,58)); export('log',log,(335,42)); export('honey',honey,(54,62)); export('tree',tree,(120,200))
+
+export('rock',rock,(70,58)); export('log',log,(335,42)); export('honey',honey,(54,62))
