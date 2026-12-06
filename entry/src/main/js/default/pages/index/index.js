@@ -8,12 +8,14 @@ import brightness from '@system.brightness';
 import sensor from '@system.sensor';
 import file from '@system.file';
 import configuration from '@system.configuration';
+import battery from '@system.battery';
 import Core from '../../logic/core.js';
 import Save from '../../logic/save.js';
 import Slots from '../../logic/slots.js';
 import Ui from '../../logic/ui.js';
 import Tasks from '../../logic/tasks.js';
 import Outfits from '../../logic/outfits.js';
+import Power from '../../logic/power.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -198,6 +200,8 @@ export default {
         this.taskHoney = 0;
         this.lang = 'tr';
         this.ignoreTapUntil = 0;
+        this.lowPower = false;
+        this.ticks = 0;
         this.game = Core.newGame();
         this.loadSaved();
         this.render();
@@ -393,7 +397,7 @@ export default {
             var v = this.save.settings.vib;
             this.save.settings.vib = v === 'on' ? 'soft' : (v === 'soft' ? 'off' : 'on');
             this.saveAll();
-            buzz(this.save.settings.vib, 'setting');
+            buzz(this.vibMode(), 'setting');
             this.renderUi();
         }
     },
@@ -523,9 +527,26 @@ export default {
             // abone değilse sorun değil
         }
     },
+    // Pil durumunu sor; cevap gelene kadar önceki değer geçerli
+    checkBattery: function () {
+        var self = this;
+        try {
+            battery.getStatus({
+                success: function (data) {
+                    self.lowPower = Power.isLow(data);
+                }
+            });
+        } catch (e) {
+            this.lowPower = false;
+        }
+    },
+    vibMode: function () {
+        return Power.vib(this.save.settings.vib, this.lowPower);
+    },
     startLoop: function () {
         var self = this;
         this.stopLoop();
+        this.checkBattery();
         this.timer = setInterval(function () {
             self.tick();
         }, FRAME_MS);
@@ -541,7 +562,9 @@ export default {
         if (this.state === 'play' && this.game.frame % RUN_SAVE_FRAMES === 0 && this.game.count === 0) {
             this.saveRun();
         }
-        this.render();
+        if (this.state !== 'play' || Power.shouldRender(this.ticks++, this.lowPower)) {
+            this.render();
+        }
     },
 
     // Çekirdekten gelen olaylar: titreşim ve oyun sonu
@@ -549,11 +572,11 @@ export default {
         for (var i = 0; i < events.length; i++) {
             var e = events[i];
             if (e === 'stumble') {
-                buzz(this.save.settings.vib, 'stumble');
+                buzz(this.vibMode(), 'stumble');
             } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick' || e === 'close') {
-                buzz(this.save.settings.vib, 'tap');
+                buzz(this.vibMode(), 'tap');
             } else if (e === 'go') {
-                buzz(this.save.settings.vib, 'go');
+                buzz(this.vibMode(), 'go');
             } else if (e === 'tutDone') {
                 this.save.tut = 1;
                 this.saveAll();
@@ -568,7 +591,7 @@ export default {
         keepScreen(false);
         this.clearRun();
         var g = this.game;
-        buzz(this.save.settings.vib, g.score > this.best ? 'best' : 'over');
+        buzz(this.vibMode(), g.score > this.best ? 'best' : 'over');
         this.runHoney = g.honey;
         this.totalHoney += g.honey;
         g.honey = 0;
@@ -679,14 +702,14 @@ export default {
         var sh = this.shopInfo();
         if (!sh.owned) {
             if (!sh.afford) {
-                buzz(this.save.settings.vib, 'over');      // yetmiyor
+                buzz(this.vibMode(), 'over');      // yetmiyor
                 return;
             }
             this.totalHoney -= sh.price;
             this.save.owned.push(sh.id);
         }
         this.save.outfit = sh.id;
-        buzz(this.save.settings.vib, 'go');
+        buzz(this.vibMode(), 'go');
         this.saveAll();
         this.renderUi();
     },

@@ -36,3 +36,17 @@ test('kolay mod: hız %80', () => {
   for (let i = 0; i < 600; i++) { a.shieldT = b.shieldT = 1000; Core.step(a); Core.step(b); }
   assert.ok(Math.abs(b.speed - a.speed * C.EASY_SPEED) < 1e-9);
 });
+
+const Power = require('./load-core.cjs')('power.js');
+test('pil dostu mod: %20 altı ve şarjsız', () => {
+  assert.equal(Power.isLow({ level: 0.15, charging: false }), true);
+  assert.equal(Power.isLow({ level: 0.15, charging: true }), false);
+  assert.equal(Power.isLow({ level: 0.5, charging: false }), false);
+  assert.equal(Power.isLow(null), false);
+  assert.equal(Power.vib('on', true), 'soft');
+  assert.equal(Power.vib('off', true), 'off');
+  assert.equal(Power.vib('on', false), 'on');
+  let drawn = 0;
+  for (let f = 0; f < 30; f++) if (Power.shouldRender(f, true)) drawn++;
+  assert.equal(drawn, 20);
+});
