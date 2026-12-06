@@ -19,10 +19,10 @@ def load(d, n, view='back'):
 ref = load(CLASSIC, 'run1'); K = 112.0 / ref.crop(ref.getbbox()).height
 fref = load(CLASSIC, 'run1', 'front'); KM = 124.0 / fref.crop(fref.getbbox()).height
 
-def soften(im):
+def soften(im, k=0.66):
     # önden görünüm ışığa dönük: oyundaki arka görünümle aynı tona çek
     a = im.split()[3]; rgb = im.convert('RGB')
-    rgb = ImageEnhance.Brightness(rgb).enhance(0.66); rgb = ImageEnhance.Contrast(rgb).enhance(1.12)
+    rgb = ImageEnhance.Brightness(rgb).enhance(k); rgb = ImageEnhance.Contrast(rgb).enhance(1.12)
     rgb = ImageEnhance.Color(rgb).enhance(1.08)
     o = rgb.convert('RGBA'); o.putalpha(a); return o
 
@@ -44,7 +44,7 @@ for oid in OUTFITS:
         im = load(src, n); c = im.crop(im.getbbox())
         w, h = max(1, round(c.width * K * sx)), max(1, round(c.height * K * sy))
         c.resize((w, h), Image.LANCZOS).save(os.path.join(out, 'bear_%s.png' % n)); sizes[n] = [w, h]
-    f = load(src, 'run1', 'front'); f = soften(f.crop(f.getbbox()))
+    f = load(src, 'run1', 'front'); f = soften(f.crop(f.getbbox()), 0.8 if oid == 'polar' else 0.66)   # beyaz kürk kararmasın
     w, h = round(f.width * KM), round(f.height * KM)
     f.resize((w, h), Image.LANCZOS).save(os.path.join(out, 'bear_menu.png'))
     bear[oid] = sizes; menu[oid] = [w, h]
