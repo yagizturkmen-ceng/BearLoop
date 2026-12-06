@@ -25,7 +25,12 @@ var C = {
     START_SPEED: 0.018,
     MAX_SPEED: 0.045,
     ACCEL: 0.000012,
-    COUNT_FRAMES: 15         // geri sayımda her sayı ~0.6 sn (3-2-1)
+    COUNT_FRAMES: 15,        // geri sayımda her sayı ~0.6 sn (3-2-1)
+    // Ekrandaki sabit görsel yuvaları: saat her karede öğe yaratmaz, bu yuvaları yeniden kullanır
+    ITEM_SLOTS: 12,
+    TREE_SLOTS: 6,
+    MARK_SLOTS: 8,
+    SNAP_MAX: 3800           // yarım koşu metni (dosyaya tek yazımda en fazla 4 KB)
 };
 
 // Ayı kareleri (common/bear_<ad>.png) ve boyutları
@@ -119,6 +124,7 @@ function newGame(opts) {
         spawnIn: 20,
         frame: 0,
         objs: [],
+        nextId: 1,           // her nesneye kalıcı numara: ekranda aynı yuvada kalsın
         markZ: [0.0, 0.25, 0.5, 0.75],
         treeZ: [0.05, 0.38, 0.71],
         biome: 'a',
@@ -230,7 +236,7 @@ function countdown(s) {
 // ---------------- yarım kalan koşu ----------------
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
-    'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived'];
+    'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -239,7 +245,8 @@ function snapshot(s) {
     for (var i = 0; i < SNAP_FIELDS.length; i++) {
         o[SNAP_FIELDS[i]] = s[SNAP_FIELDS[i]];
     }
-    return JSON.stringify(o);
+    var text = JSON.stringify(o);
+    return text.length <= C.SNAP_MAX ? text : '';
 }
 function restore(text) {
     var o;
@@ -256,6 +263,11 @@ function restore(text) {
         var k = SNAP_FIELDS[i];
         if (o[k] !== undefined && typeof o[k] === typeof s[k]) {
             s[k] = o[k];
+        }
+    }
+    for (var j = 0; j < s.objs.length; j++) {
+        if (typeof s.objs[j].id !== 'number') {
+            s.objs[j].id = s.nextId++;
         }
     }
     countdown(s);
@@ -398,35 +410,40 @@ function activate(s, kind) {
     }
 }
 
+function add(s, o) {
+    o.id = s.nextId++;
+    s.objs.push(o);
+}
+
 // Nesne doğurma: desenler her zaman en az bir şeridi boş bırakır
 function spawn(s) {
     var r = rnd(s);
     var lane = Math.floor(rnd(s) * 3) - 1;
     var late = s.frame > 120;
     if (late && r < 0.12) {
-        s.objs.push({ type: 'log', lane: 0, z: 0, done: false });
+        add(s, { type: 'log', lane: 0, z: 0, done: false });
         return;
     }
     if (late && r < 0.22) {
-        s.objs.push({ type: 'branch', lane: 0, z: 0, done: false });
+        add(s, { type: 'branch', lane: 0, z: 0, done: false });
         return;
     }
     if (r < 0.62) {
-        s.objs.push({ type: 'rock', lane: lane, z: 0, done: false });
+        add(s, { type: 'rock', lane: lane, z: 0, done: false });
         if (s.frame > 300 && rnd(s) < 0.35) {
             var other = lane === 1 ? -1 : lane + 1;
-            s.objs.push({ type: 'rock', lane: other, z: 0, done: false });
+            add(s, { type: 'rock', lane: other, z: 0, done: false });
         }
         return;
     }
     if (r < 0.95) {
         for (var k = 0; k < 5; k++) {
-            s.objs.push({ type: 'honey', lane: lane, z: -k * 0.07, done: false });
+            add(s, { type: 'honey', lane: lane, z: -k * 0.07, done: false });
         }
         return;
     }
     var kinds = ['shield', 'magnet', 'x2'];
-    s.objs.push({ type: 'pu', kind: kinds[Math.floor(rnd(s) * 3)], lane: lane, z: 0, done: false });
+    add(s, { type: 'pu', kind: kinds[Math.floor(rnd(s) * 3)], lane: lane, z: 0, done: false });
 }
 
 // ---------------- çizim modeli ----------------
@@ -463,25 +480,40 @@ function view(s) {
         }
         var z = Math.min(o.z, 1.1);
         var sc = scaleAt(z);
+        var sp;
         if (o.type === 'log' || o.type === 'branch') {
-            items.push(sprite(o.type, o.type, C.CX, yAt(z), sc));
+            sp = sprite(o.type, o.type, C.CX, yAt(z), sc);
         } else if (o.type === 'pu') {
-            items.push(sprite('pu_' + o.kind, 'pu', laneX(o.lane, z), yAt(z) - 6 * sc, sc));
+            sp = sprite('pu_' + o.kind, 'pu', laneX(o.lane, z), yAt(z) - 6 * sc, sc);
         } else {
-            items.push(sprite(o.type, o.type, laneX(o.lane, z), yAt(z), sc));
+            sp = sprite(o.type, o.type, laneX(o.lane, z), yAt(z), sc);
         }
+        sp.id = o.id;
+        items.push(sp);
+    }
+    // Yuva sayısından fazlaysa en uzaktakiler (en küçükler) çizilmez
+    if (items.length > C.ITEM_SLOTS) {
+        items = items.slice(items.length - C.ITEM_SLOTS);
     }
 
     var trees = [];
-    var order = s.treeZ.slice().sort(function (a, b) {
-        return a - b;
+    var order = [];
+    for (var j = 0; j < s.treeZ.length; j++) {
+        order.push(j);
+    }
+    order.sort(function (a, b) {
+        return s.treeZ[a] - s.treeZ[b];
     });
-    for (var j = 0; j < order.length; j++) {
-        var tz = order[j];
+    for (var q = 0; q < order.length; q++) {
+        var tz = s.treeZ[order[q]];
         var ts = scaleAt(tz);
         var off = C.LANE_GAP * 2.3 * ts;
-        trees.push(sprite('tree_' + s.biome, 'tree', C.CX - off, yAt(tz), ts));
-        trees.push(sprite('tree_' + s.biome, 'tree', C.CX + off, yAt(tz), ts));
+        var tl = sprite('tree_' + s.biome, 'tree', C.CX - off, yAt(tz), ts);
+        var tr = sprite('tree_' + s.biome, 'tree', C.CX + off, yAt(tz), ts);
+        tl.id = order[q] * 2;
+        tr.id = order[q] * 2 + 1;
+        trees.push(tl);
+        trees.push(tr);
     }
 
     var marks = [];

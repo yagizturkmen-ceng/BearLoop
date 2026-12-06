@@ -9,6 +9,7 @@ import sensor from '@system.sensor';
 import file from '@system.file';
 import Core from '../../logic/core.js';
 import Save from '../../logic/save.js';
+import Slots from '../../logic/slots.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -62,8 +63,45 @@ function buzz() {
     }
 }
 
+// Sabit görsel yuvaları: i0..i11 (nesneler), t0..t5 (ağaçlar), m0..m7 (yol izleri)
+function slotData(data) {
+    var k;
+    for (k = 0; k < Core.C.ITEM_SLOTS; k++) {
+        data['i' + k] = { on: false, src: '/common/rock_0.png', x: 0, y: 0, w: 4, h: 4 };
+    }
+    for (k = 0; k < Core.C.TREE_SLOTS; k++) {
+        data['t' + k] = { on: false, src: '/common/tree_a_0.png', x: 0, y: 0, w: 4, h: 4 };
+    }
+    for (k = 0; k < Core.C.MARK_SLOTS; k++) {
+        data['m' + k] = { on: false, x: 0, y: 0, w: 2, h: 3 };
+    }
+    return data;
+}
+
+// Bir yuvayı yalnızca değişen alanlarıyla güncelle
+function put(sl, it) {
+    if (it.src !== undefined && sl.src !== it.src) {
+        sl.src = it.src;
+    }
+    if (sl.x !== it.x) {
+        sl.x = it.x;
+    }
+    if (sl.y !== it.y) {
+        sl.y = it.y;
+    }
+    if (sl.w !== it.w) {
+        sl.w = it.w;
+    }
+    if (sl.h !== it.h) {
+        sl.h = it.h;
+    }
+    if (!sl.on) {
+        sl.on = true;
+    }
+}
+
 export default {
-    data: {
+    data: slotData({
         state: 'menu',
         isMenu: true,
         isPlay: false,
@@ -91,18 +129,18 @@ export default {
         hasShield: false,
         hasMagnet: false,
         hasX2: false,
-        items: [],
-        trees: [],
-        marks: [],
         hasRun: false,
         noRun: true,
         showCount: false,
         countSrc: '/common/count_3.png'
-    },
+    }),
 
     onInit: function () {
         this.timer = null;
         this.startTimer = null;
+        this.itemPool = Slots.create(Core.C.ITEM_SLOTS);
+        this.treePool = Slots.create(Core.C.TREE_SLOTS);
+        this.slotTmp = [];
         this.ignoreTapUntil = 0;
         this.game = Core.newGame();
         this.loadSaved();
@@ -390,6 +428,31 @@ export default {
         this.render();
     },
 
+    // Nesneleri sabit yuvalara yerleştir; boş kalan yuvalar gizlenir
+    fill: function (prefix, pool, list) {
+        var ids = [];
+        var i;
+        for (i = 0; i < list.length; i++) {
+            ids.push(list[i].id);
+        }
+        var at = Slots.assign(pool, ids);
+        var tmp = this.slotTmp;
+        for (i = 0; i < pool.n; i++) {
+            tmp[i] = null;
+        }
+        for (i = 0; i < at.length; i++) {
+            tmp[at[i]] = list[i];
+        }
+        for (i = 0; i < pool.n; i++) {
+            var sl = this[prefix + i];
+            if (tmp[i]) {
+                put(sl, tmp[i]);
+            } else if (sl.on) {
+                sl.on = false;
+            }
+        }
+    },
+
     // Çekirdeğin çizim modelini ekran bağlamalarına aktar
     render: function () {
         var v = Core.view(this.game);
@@ -411,9 +474,15 @@ export default {
             this.beesX = v.bees.x;
             this.beesY = v.bees.y;
         }
-        this.items = v.items;
-        this.trees = v.trees;
-        this.marks = v.marks;
+        this.fill('i', this.itemPool, v.items);
+        this.fill('t', this.treePool, v.trees);
+        for (var m = 0; m < Core.C.MARK_SLOTS; m++) {
+            if (m < v.marks.length) {
+                put(this['m' + m], v.marks[m]);
+            } else if (this['m' + m].on) {
+                this['m' + m].on = false;
+            }
+        }
         this.score = v.hud.score;
         this.honey = v.hud.honey;
         this.hasShield = v.hud.shield;

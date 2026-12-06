@@ -2,6 +2,7 @@
 # Kullanım: python tools/props_frames.py <render_klasörü> <common_klasörü>
 # Her nesne saydam kenarlarından kırpılır, sabit genişliğe göre 9 boyutta kaydedilir.
 # Çıktıdaki boyutlar logic/core.js içindeki SIZES ile aynı olmalı.
+# Sonra: tools/compress_png.py ile sıkıştır, node --test test/assets.test.cjs ile bütçeyi kontrol et.
 import os, sys
 from PIL import Image
 
