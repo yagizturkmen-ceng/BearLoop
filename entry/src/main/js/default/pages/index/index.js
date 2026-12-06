@@ -16,6 +16,38 @@ var JUMP_FRAMES = 16;  // zıplama süresi (kare)
 var JUMP_HEIGHT = 70;  // zıplama yüksekliği (px)
 var BEST_KEY = 'runbearrun_best';
 
+// Görseller önceden 9 boyutta çizildi (common/<ad>_<i>.png); en yakın boyut seçilir.
+// Lite Wearable'da image ölçekleme garantili olmadığı için bu yol seçildi.
+var BUCKETS = [0.2, 0.28, 0.38, 0.5, 0.62, 0.76, 0.9, 1.05, 1.2];
+var SIZES = {
+    rock: [70, 58],
+    log: [335, 42],
+    honey: [54, 62],
+    tree: [120, 200]
+};
+function bucketOf(s) {
+    var best = 0;
+    for (var i = 1; i < BUCKETS.length; i++) {
+        if (Math.abs(BUCKETS[i] - s) < Math.abs(BUCKETS[best] - s)) {
+            best = i;
+        }
+    }
+    return best;
+}
+// Nesnenin ekrandaki görseli: alt-orta noktası (cx, footY) olacak şekilde
+function sprite(name, cx, footY, s) {
+    var b = bucketOf(s);
+    var w = Math.max(4, Math.round(SIZES[name][0] * BUCKETS[b]));
+    var h = Math.max(4, Math.round(SIZES[name][1] * BUCKETS[b]));
+    return {
+        src: '/common/' + name + '_' + b + '.png',
+        x: Math.round(cx - w / 2),
+        y: Math.round(footY - h),
+        w: w,
+        h: h
+    };
+}
+
 // Derinliğe göre ölçek: uzak (z=0) küçük, yakın (z=1) büyük
 function scaleAt(z) {
     return 0.18 + 0.82 * z * z;
@@ -38,16 +70,13 @@ export default {
         playerY: 316,
         shadowW: 50,
         shadowX: 208,
-        earLX: 207,
-        earRX: 243,
-        earY: 310,
-        snoutX: 223,
-        snoutY: 344,
+        bearSrc: '/common/bear_run1.png',
         isMenu: true,       // HML'de basit boolean bağlama için
         isPlay: false,
         isOver: false,
         items: [],          // ekrana çizilen engeller/ballar
-        marks: [],          // yol çizgileri (hareket hissi)
+        marks: [],          // yol izleri (hareket hissi)
+        trees: [],          // yol kenarında akan çamlar
         message: ''
     },
 
@@ -56,10 +85,14 @@ export default {
         this.timer = null;
         this.objs = [];
         this.markZ = [0.0, 0.25, 0.5, 0.75];
+        this.treeZ = [0.05, 0.38, 0.71];
+        this.speed = 0.018;
+        this.frame = 0;
         this.jumpT = 0;
         this.loadBest();
         this.layoutPlayer();
         this.buildMarks();
+        this.buildTrees();
     },
     onDestroy: function () {
         this.stopLoop();
@@ -228,6 +261,7 @@ export default {
         }
 
         this.buildMarks();
+        this.buildTrees();
         this.buildItems();
     },
 
@@ -258,15 +292,23 @@ export default {
             var t = (JUMP_FRAMES - this.jumpT) / JUMP_FRAMES; // 0..1
             lift = Math.round(4 * JUMP_HEIGHT * t * (1 - t));
         }
-        this.playerX = Math.round(laneX(this.lane, 1) - 28);
-        this.playerY = GROUND_Y - 56 - lift;
-        this.shadowW = 50 - Math.round(lift / 3);
-        this.shadowX = this.playerX + 28 - Math.round(this.shadowW / 2);
-        this.earLX = this.playerX + 2;
-        this.earRX = this.playerX + 38;
-        this.earY = this.playerY - 6;
-        this.snoutX = this.playerX + 18;
-        this.snoutY = this.playerY + 28;
+        this.playerX = Math.round(laneX(this.lane, 1) - 48);
+        this.playerY = GROUND_Y - 106 - lift;
+        this.shadowW = 64 - Math.round(lift / 3);
+        this.shadowX = this.playerX + 48 - Math.round(this.shadowW / 2);
+
+        // Koşma animasyonu: 4 karede bir adım değişir, havadayken zıplama karesi
+        var src;
+        if (lift > 0) {
+            src = '/common/bear_jump.png';
+        } else if (this.state === 'play' && Math.floor((this.frame || 0) / 4) % 2 === 1) {
+            src = '/common/bear_run2.png';
+        } else {
+            src = '/common/bear_run1.png';
+        }
+        if (src !== this.bearSrc) {
+            this.bearSrc = src;
+        }
     },
 
     buildItems: function () {
@@ -280,38 +322,35 @@ export default {
             if (o.done) {
                 continue;
             }
-            var s = scaleAt(Math.min(o.z, 1.1));
-            var w;
-            var h;
-            var color;
-            var radius;
-            if (o.type === 'log') {
-                w = Math.round(LANE_GAP * 3 * s);
-                h = Math.round(26 * s);
-                color = '#7a4a21';
-                radius = Math.round(13 * s);
-            } else if (o.type === 'rock') {
-                w = Math.round(64 * s);
-                h = Math.round(52 * s);
-                color = '#8d8f94';
-                radius = Math.round(20 * s);
-            } else {
-                w = Math.round(34 * s);
-                h = Math.round(34 * s);
-                color = '#ffc21a';
-                radius = Math.round(17 * s);
-            }
-            var cx = o.type === 'log' ? CX : laneX(o.lane, o.z);
-            out.push({
-                x: Math.round(cx - w / 2),
-                y: Math.round(yAt(o.z) - h),
-                w: w,
-                h: h,
-                r: radius,
-                c: color
-            });
+            var z = Math.min(o.z, 1.1);
+            var cx = o.type === 'log' ? CX : laneX(o.lane, z);
+            out.push(sprite(o.type, cx, yAt(z), scaleAt(z)));
         }
         this.items = out;
+    },
+
+    // Yol kenarında iki yanda akan çam ağaçları (derinlik ve hız hissi)
+    buildTrees: function () {
+        var out = [];
+        for (var i = 0; i < this.treeZ.length; i++) {
+            if (this.state === 'play') {
+                this.treeZ[i] += this.speed;
+                if (this.treeZ[i] > 1.12) {
+                    this.treeZ[i] -= 1.0;
+                }
+            }
+        }
+        var order = this.treeZ.slice().sort(function (a, b) {
+            return a - b;
+        });
+        for (var j = 0; j < order.length; j++) {
+            var z = order[j];
+            var s = scaleAt(z);
+            var off = LANE_GAP * 2.25 * s;
+            out.push(sprite('tree', CX - off, yAt(z), s));
+            out.push(sprite('tree', CX + off, yAt(z), s));
+        }
+        this.trees = out;
     },
 
     buildMarks: function () {
