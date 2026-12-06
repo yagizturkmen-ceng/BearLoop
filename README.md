@@ -1,4 +1,4 @@
-# Run Bear 
+# Run Bear
 
 Huawei Watch GT4 için özgün bir sonsuz koşu oyunu. Bolu ormanlarında bir ayı yavrusu üç şeritli orman yolunda kaçıyor: kayalardan şerit değiştirerek kurtuluyor, devrik kütüklerin üstünden zıplıyor, yoldaki balları topluyor. Oyun ilerledikçe hızlanıyor. Rekor skor saatin içinde saklanıyor.
 
@@ -34,23 +34,62 @@ Bu özellikler sonsuz koşu türünün yaygın mekaniklerinden esinlenerek bu pr
 - IDE: DevEco Studio (Lite Wearable desteği olan sürüm, ör. 3.1.x)
 - Depolama: `@system.storage` (rekor skor)
 
-## Görseller
+## Mimari
 
-Ayı kareleri ve üç dünya arka planı Figma'da tasarlandı ve oradan aktarıldı. Diğer görseller bu repodaki Python betikleriyle (`tools/`) üretiliyor:
+Oyun mantığı platformdan bağımsız tek bir modülde: `logic/core.js`. Şerit, zıplama/kayma durumları, engel üretimi, çarpışma, bal, güç artırıcılar, tökezleme, sahne değişimi ve devam etme hepsi burada. Modül hiçbir saat API'si kullanmıyor; her kare için çizilecek her şeyi `view()` ile düz bir nesne olarak veriyor.
 
-- `bg_a/b/c.png` (Figma): sabah, sonbahar ve gece sahneleri
-- `bear_run1/2`, `bear_crouch`, `bear_jump`, `bear_land` (Figma): koşma döngüsü ve yumuşak zıplama geçişi; `bear_slide` kayma karesi
-- `tree_a/b/c_*`: her sahnenin yol kenarı ağacı, 9 boyutta
-- `branch_*`, `pu_*`, `hud_*`, `bees_*`: alçak dal, güç artırıcılar, gösterge simgeleri, arı sürüsü
-- `rock_*`, `log_*`, `honey_*`, `tree_*`: kaya, devrik kütük, bal kavanozu ve yol kenarı çamı, her biri 9 farklı boyutta
+Platform katmanı yalnızca girişi, zamanlayıcıyı, kaydı ve çizimi yapıyor:
 
-GT4 gerçek 3D çalıştıramıyor, o yüzden derinlik hissi 2.5D ile veriliyor: nesneler ufuktan gelirken her karede bir büyük boyuta geçiyor, çamlar yol kenarından akıyor. Lite Wearable'da `image` ölçeklemesi garantili olmadığı için boyutlar önceden çizildi. Görselleri yeniden üretmek için:
+- **Saat (şimdi):** `pages/index/index.js` dokunma/kaydırma olaylarını `Core.input()`'a, her 40 ms'de `Core.step()` çağrısını yapıyor, `Core.view()` sonucunu HML bağlamalarına kopyalıyor.
+- **Android (sıradaki adım):** aynı `core.js` dosyası kullanılacak, sadece çizim ve giriş katmanı yazılacak.
+
+| Fonksiyon | Ne yapar |
+|---|---|
+| `newGame({rand})` | Yeni oyun durumu (rastgele sayı üreteci verilebilir) |
+| `input(s, 'left' / 'right' / 'jump' / 'slide')` | Oyuncu hareketi |
+| `step(s)` | Bir kare ilerletir, olay listesi döner (`honey`, `power`, `stumble`, `shieldBreak`, `biome`, `gameover`) |
+| `revive(s)` | 30 bal ile bir kez devam |
+| `view(s)` | O karede çizilecek ayı, nesneler, ağaçlar ve gösterge bilgisi |
+
+## Testler
+
+Oyun mantığının testleri Node.js'in kendi test aracıyla çalışıyor, ek paket gerekmiyor (Node 18+):
 
 ```
-pip install pillow
+node --test test/core.test.cjs
+```
+
+19 test: şerit sınırları, yumuşak şerit geçişi, zıplama sırası ve hızlı iniş, kaya/kütük/dal çarpışmaları, kalkan, tökezleme ve arılar, mıknatıs, x2, güç süresi, sahne döngüsü, tek seferlik devam, 1000 farklı tohumda hiçbir satırın üç şeridi birden kapatmaması, hız sınırı, görsel boyutları ve oyun bittikten sonra durumun değişmemesi.
+
+## Görseller
+
+Ayı Blender'da 3D olarak modellendi (tüylü gövde, örgü atkı, dikişli sırt çantası, bal peteği arması) ve her poz arkadan render edildi. Üç dünya arka planı Figma'da tasarlandı. Diğer görseller bu repodaki Python betikleriyle (`tools/`) üretiliyor:
+
+- `bear_run1/2`, `bear_crouch`, `bear_jump`, `bear_land`, `bear_slide`, `bear_menu` (Blender): koşma döngüsü, yumuşak zıplama geçişi, kayma ve menü karesi
+- `bg_a/b/c.png` (Figma): sabah, sonbahar ve gece sahneleri
+- `tree_a/b/c_*`: her sahnenin yol kenarı ağacı, 9 boyutta
+- `branch_*`, `pu_*`, `hud_*`, `bees_*`: alçak dal, güç artırıcılar, gösterge simgeleri, arı sürüsü
+- `rock_*`, `log_*`, `honey_*`: kaya, devrik kütük ve bal kavanozu, her biri 9 farklı boyutta
+
+GT4 gerçek 3D çalıştıramıyor, o yüzden derinlik hissi 2.5D ile veriliyor: 3D modeller önceden render edilip PNG olarak kullanılıyor, nesneler ufuktan gelirken her karede bir büyük boyuta geçiyor, ağaçlar yol kenarından akıyor. Lite Wearable'da `image` ölçeklemesi garantili olmadığı için boyutlar önceden çizildi.
+
+Ayı karelerini yeniden üretmek için (Blender kurmaya gerek yok, `bpy` paketi yeterli):
+
+```
+pip install bpy pillow
+python tools/blender/bear.py --out frames --view back --poses run1,run2,crouch,jump,land,slide
+python tools/blender/bear.py --out frames --view front --poses run1
+python tools/bear_frames.py frames entry/src/main/js/default/common
+```
+
+Diğer görseller:
+
+```
 python tools/art.py entry/src/main/js/default/common          # kaya, kütük, bal
 python tools/build_assets.py <figma_export> entry/src/main/js/default/common
 ```
+
+Not: `build_assets.py` içindeki ayı bölümü eski Figma karelerini yazar; ayı kareleri artık `bear_frames.py` ile üretiliyor.
 
 ## Proje yapısı
 
@@ -61,10 +100,14 @@ entry/src/main/
     ├── app.js
     ├── common/                 # PNG görseller (arka plan, ayı, engeller, ağaçlar)
     ├── i18n/                   # tr-TR, en-US
+    ├── logic/
+    │   └── core.js             # platformdan bağımsız oyun mantığı
     └── pages/index/
         ├── index.hml           # sahne
         ├── index.css           # stiller
-        └── index.js            # oyun döngüsü, girişler, çarpışma, skor
+        └── index.js            # saat katmanı: giriş, zamanlayıcı, kayıt, çizim
+test/                           # oyun mantığı testleri (node --test)
+tools/                          # görsel üretim betikleri, Blender ayı modeli
 ```
 
 ## Kurulum
@@ -94,16 +137,20 @@ Not: Huawei menü adlarını ve debug yöntemini sürümler arasında değiştir
 
 ## Yol haritası
 
+- [x] Oyun mantığını tek modüle ayırma ve testler
+- [x] 3D ayı (Blender)
+- [x] Titreşim geri bildirimi
+- [x] Sabah / sonbahar / gece sahneleri
+- [x] Güç artırıcılar: kalkan, mıknatıs, x2
+- [ ] 3D dünya, engeller ve güç artırıcılar (Blender)
+- [ ] Android sürümü (aynı `core.js` ile)
 - [ ] Döner taç (crown) ile şerit değiştirme denemesi
-- [ ] Titreşim geri bildirimi (`@system.vibrator`) çarpışma ve bal toplamada
-- [ ] Gece/gündüz teması, Abant gölü manzarası arka planı
-- [ ] Güç artırıcılar: kısa süreli hız, mıknatıs bal
 
 ## Bilinen sınırlar
 
 - Lite Wearable JS motoru ES5'e yakın. Kodda `let`, ok fonksiyonu ve sınıf kullanılmadı.
-- HML bağlamalarında aritmetik yerine hazır hesaplanmış alanlar (`earLX`, `shadowX` vb.) kullanılıyor.
-- Ekranda aynı anda ~15 görsel hareket ediyor. Saatte takılma olursa ağaç sayısı (`treeZ`) azaltılabilir.
+- HML bağlamalarında aritmetik yerine hazır hesaplanmış alanlar (`playerX`, `shadowX` vb.) kullanılıyor.
+- Ekranda aynı anda ~15 görsel hareket ediyor. Saatte takılma olursa `core.js` içindeki ağaç sayısı (`treeZ`) azaltılabilir.
 - Kare hızı 25 fps (40 ms). Pil ve akıcılık dengesine göre `FRAME_MS` değiştirilebilir.
 
 ---

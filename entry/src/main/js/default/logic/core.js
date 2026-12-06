@@ -1,0 +1,474 @@
+// Run Bear oyun çekirdeği
+// Platformdan bağımsız saf oyun mantığı: zamanlayıcı, depolama, titreşim, çizim yok.
+// Saat (Lite Wearable) ve ileride Android aynı modülü kullanır; her platform yalnızca
+// step() çağırır, input() ile hareket gönderir ve view() çıktısını ekrana çizer.
+// Lite Wearable JS motoru için ES5 tarzı yazıldı (var, function).
+
+var C = {
+    CX: 233,
+    HORIZON_Y: 150,
+    GROUND_Y: 372,
+    LANE_GAP: 105,
+    HIT_Z_MIN: 0.86,
+    HIT_Z_MAX: 1.02,
+    PREP_FRAMES: 2,
+    AIR_FRAMES: 16,
+    LAND_FRAMES: 3,
+    SLIDE_FRAMES: 14,
+    JUMP_HEIGHT: 80,
+    STUMBLE_FRAMES: 150,
+    POWER_FRAMES: 250,
+    REVIVE_SHIELD: 60,
+    REVIVE_COST: 30,
+    BIOME_SCORE: 700,
+    BIOMES: ['a', 'b', 'c'],
+    START_SPEED: 0.018,
+    MAX_SPEED: 0.045,
+    ACCEL: 0.000012
+};
+
+// Ayı kareleri (common/bear_<ad>.png) ve boyutları
+var BEAR = {
+    run1: [76, 112],
+    run2: [81, 112],
+    crouch: [81, 98],
+    jump: [81, 126],
+    land: [87, 93],
+    slide: [95, 63]
+};
+
+// Nesne görselleri 9 boyutta önceden çizildi (common/<ad>_<i>.png)
+var BUCKETS = [0.2, 0.28, 0.38, 0.5, 0.62, 0.76, 0.9, 1.05, 1.2];
+var SIZES = {
+    rock: [70, 58],
+    log: [335, 42],
+    branch: [335, 120],
+    honey: [54, 62],
+    tree: [120, 200],
+    pu: [48, 48]
+};
+
+// ---------------- yardımcılar ----------------
+function createRng(seed) {
+    var x = (seed >>> 0) || 1;
+    return function () {
+        x = (x * 1664525 + 1013904223) >>> 0;
+        return x / 4294967296;
+    };
+}
+function scaleAt(z) {
+    return 0.18 + 0.82 * z * z;
+}
+function yAt(z) {
+    return C.HORIZON_Y + (C.GROUND_Y - C.HORIZON_Y) * z * z;
+}
+function laneX(lane, z) {
+    return C.CX + lane * C.LANE_GAP * scaleAt(z);
+}
+function bucketOf(s) {
+    var best = 0;
+    for (var i = 1; i < BUCKETS.length; i++) {
+        if (Math.abs(BUCKETS[i] - s) < Math.abs(BUCKETS[best] - s)) {
+            best = i;
+        }
+    }
+    return best;
+}
+function sprite(file, sizeKey, cx, footY, s) {
+    var b = bucketOf(s);
+    var w = Math.max(4, Math.round(SIZES[sizeKey][0] * BUCKETS[b]));
+    var h = Math.max(4, Math.round(SIZES[sizeKey][1] * BUCKETS[b]));
+    return {
+        src: '/common/' + file + '_' + b + '.png',
+        x: Math.round(cx - w / 2),
+        y: Math.round(footY - h),
+        w: w,
+        h: h
+    };
+}
+
+// ---------------- oyun durumu ----------------
+function newGame(opts) {
+    opts = opts || {};
+    return {
+        rand: opts.rand || Math.random,
+        score: 0,
+        honey: 0,
+        lane: 0,
+        px: laneX(0, 1),
+        act: 'run',          // run | prep | air | land | slide
+        actT: 0,
+        stumbleT: 0,
+        shieldT: 0,
+        magnetT: 0,
+        x2T: 0,
+        speed: C.START_SPEED,
+        spawnIn: 20,
+        frame: 0,
+        objs: [],
+        markZ: [0.0, 0.25, 0.5, 0.75],
+        treeZ: [0.05, 0.38, 0.71],
+        biome: 'a',
+        over: false,
+        overReason: '',
+        revived: false
+    };
+}
+
+// ---------------- girişler ----------------
+// action: 'left' | 'right' | 'jump' | 'slide'. Dönen değer: olay listesi.
+function input(s, action) {
+    var ev = [];
+    if (s.over) {
+        return ev;
+    }
+    if (action === 'left' || action === 'right') {
+        moveLane(s, action === 'left' ? -1 : 1, ev);
+    } else if (action === 'jump') {
+        if (s.act === 'run' || s.act === 'slide') {
+            s.act = 'prep';
+            s.actT = C.PREP_FRAMES;
+        }
+    } else if (action === 'slide') {
+        if (s.act === 'air' || s.act === 'prep') {
+            s.act = 'land';            // havadayken aşağı: hızlı iniş
+            s.actT = C.LAND_FRAMES;
+        } else {
+            s.act = 'slide';
+            s.actT = C.SLIDE_FRAMES;
+        }
+    }
+    return ev;
+}
+
+function moveLane(s, dir, ev) {
+    var next = s.lane + dir;
+    if (next < -1 || next > 1) {
+        return;
+    }
+    // Hedef şeritte burnunun dibinde kaya varsa geçemez, tökezler
+    for (var i = 0; i < s.objs.length; i++) {
+        var o = s.objs[i];
+        if (!o.done && o.type === 'rock' && o.lane === next && o.z > 0.84 && o.z < 1.0) {
+            stumble(s, ev);
+            return;
+        }
+    }
+    s.lane = next;
+}
+
+function stumble(s, ev) {
+    if (s.stumbleT > 0) {
+        end(s, 'bees', ev);
+        return;
+    }
+    s.stumbleT = C.STUMBLE_FRAMES;
+    ev.push('stumble');
+}
+
+function hit(s, o, ev) {
+    if (s.shieldT > 0) {
+        s.shieldT = 0;
+        o.done = true;
+        ev.push('shieldBreak');
+        return false;
+    }
+    end(s, 'hit', ev);
+    return true;
+}
+
+function end(s, reason, ev) {
+    s.over = true;
+    s.overReason = reason;
+    ev.push('gameover');
+}
+
+// Oyun bittikten sonra bir kez devam: yakın engeller temizlenir, kısa kalkan verilir
+function revive(s) {
+    if (!s.over || s.revived) {
+        return false;
+    }
+    var keep = [];
+    for (var i = 0; i < s.objs.length; i++) {
+        if (s.objs[i].z < 0.5) {
+            keep.push(s.objs[i]);
+        }
+    }
+    s.objs = keep;
+    s.over = false;
+    s.overReason = '';
+    s.revived = true;
+    s.shieldT = C.REVIVE_SHIELD;
+    s.stumbleT = 0;
+    s.act = 'run';
+    s.actT = 0;
+    return true;
+}
+
+// ---------------- bir kare ----------------
+function step(s) {
+    var ev = [];
+    if (s.over) {
+        return ev;
+    }
+    s.frame++;
+    if (s.speed < C.MAX_SPEED) {
+        s.speed += C.ACCEL;
+    }
+    stepAction(s);
+    if (s.stumbleT > 0) {
+        s.stumbleT--;
+    }
+    if (s.shieldT > 0) {
+        s.shieldT--;
+    }
+    if (s.magnetT > 0) {
+        s.magnetT--;
+    }
+    if (s.x2T > 0) {
+        s.x2T--;
+    }
+
+    var biome = C.BIOMES[Math.floor(s.score / C.BIOME_SCORE) % 3];
+    if (biome !== s.biome) {
+        s.biome = biome;
+        ev.push('biome');
+    }
+
+    s.spawnIn--;
+    if (s.spawnIn <= 0) {
+        spawn(s);
+        var gap = Math.floor(0.55 / s.speed);
+        s.spawnIn = gap + Math.floor(s.rand() * gap * 0.6);
+    }
+
+    var mult = s.x2T > 0 ? 2 : 1;
+    var airborne = s.act === 'air';
+    var sliding = s.act === 'slide';
+    var keep = [];
+    for (var i = 0; i < s.objs.length; i++) {
+        var o = s.objs[i];
+        o.z += s.speed;
+        var near = o.z >= C.HIT_Z_MIN && o.z <= C.HIT_Z_MAX;
+        if (near && !o.done) {
+            if (o.type === 'honey' && (o.lane === s.lane || s.magnetT > 0)) {
+                o.done = true;
+                s.honey++;
+                s.score += 10 * mult;
+                ev.push('honey');
+            } else if (o.type === 'pu' && o.lane === s.lane) {
+                o.done = true;
+                activate(s, o.kind);
+                ev.push('power');
+            } else if ((o.type === 'rock' && o.lane === s.lane) ||
+                       (o.type === 'log' && !airborne) ||
+                       (o.type === 'branch' && !sliding)) {
+                if (hit(s, o, ev)) {
+                    return ev;
+                }
+            }
+        }
+        if (o.z < 1.15) {
+            keep.push(o);
+        }
+    }
+    s.objs = keep;
+
+    if (s.frame % 5 === 0) {
+        s.score += mult;
+    }
+
+    // dünya hareketi
+    for (var m = 0; m < s.markZ.length; m++) {
+        s.markZ[m] += s.speed;
+        if (s.markZ[m] > 1) {
+            s.markZ[m] -= 1;
+        }
+    }
+    for (var t = 0; t < s.treeZ.length; t++) {
+        s.treeZ[t] += s.speed;
+        if (s.treeZ[t] > 1.12) {
+            s.treeZ[t] -= 1.0;
+        }
+    }
+
+    // şerit değişimi yumuşak kayar
+    var target = laneX(s.lane, 1);
+    s.px += (target - s.px) * 0.45;
+    if (Math.abs(target - s.px) < 1) {
+        s.px = target;
+    }
+    return ev;
+}
+
+// Zıplama/kayma: hazırlık -> hava -> iniş -> koşu
+function stepAction(s) {
+    if (s.act === 'run') {
+        return;
+    }
+    s.actT--;
+    if (s.actT > 0) {
+        return;
+    }
+    if (s.act === 'prep') {
+        s.act = 'air';
+        s.actT = C.AIR_FRAMES;
+    } else if (s.act === 'air') {
+        s.act = 'land';
+        s.actT = C.LAND_FRAMES;
+    } else {
+        s.act = 'run';
+        s.actT = 0;
+    }
+}
+
+function activate(s, kind) {
+    if (kind === 'shield') {
+        s.shieldT = C.POWER_FRAMES;
+    } else if (kind === 'magnet') {
+        s.magnetT = C.POWER_FRAMES;
+    } else {
+        s.x2T = C.POWER_FRAMES;
+    }
+}
+
+// Nesne doğurma: desenler her zaman en az bir şeridi boş bırakır
+function spawn(s) {
+    var r = s.rand();
+    var lane = Math.floor(s.rand() * 3) - 1;
+    var late = s.frame > 120;
+    if (late && r < 0.12) {
+        s.objs.push({ type: 'log', lane: 0, z: 0, done: false });
+        return;
+    }
+    if (late && r < 0.22) {
+        s.objs.push({ type: 'branch', lane: 0, z: 0, done: false });
+        return;
+    }
+    if (r < 0.62) {
+        s.objs.push({ type: 'rock', lane: lane, z: 0, done: false });
+        if (s.frame > 300 && s.rand() < 0.35) {
+            var other = lane === 1 ? -1 : lane + 1;
+            s.objs.push({ type: 'rock', lane: other, z: 0, done: false });
+        }
+        return;
+    }
+    if (r < 0.95) {
+        for (var k = 0; k < 5; k++) {
+            s.objs.push({ type: 'honey', lane: lane, z: -k * 0.07, done: false });
+        }
+        return;
+    }
+    var kinds = ['shield', 'magnet', 'x2'];
+    s.objs.push({ type: 'pu', kind: kinds[Math.floor(s.rand() * 3)], lane: lane, z: 0, done: false });
+}
+
+// ---------------- çizim modeli ----------------
+// Platform bu çıktıyı olduğu gibi ekrana çizer.
+function view(s) {
+    var key = 'run1';
+    var lift = 0;
+    if (s.act === 'prep') {
+        key = 'crouch';
+    } else if (s.act === 'air') {
+        var t = (C.AIR_FRAMES - s.actT) / C.AIR_FRAMES;
+        lift = Math.round(C.JUMP_HEIGHT * Math.sin(Math.PI * t));
+        key = 'jump';
+    } else if (s.act === 'land') {
+        key = 'land';
+    } else if (s.act === 'slide') {
+        key = 'slide';
+    } else if (s.frame > 0) {
+        var stepLen = s.speed > 0.032 ? 3 : 4;
+        key = Math.floor(s.frame / stepLen) % 2 === 1 ? 'run2' : 'run1';
+    }
+    var bw = BEAR[key][0];
+    var bh = BEAR[key][1];
+    var shadowW = 70 - Math.round(lift / 2);
+
+    var items = [];
+    var sorted = s.objs.slice().sort(function (a, b) {
+        return a.z - b.z;
+    });
+    for (var i = 0; i < sorted.length; i++) {
+        var o = sorted[i];
+        if (o.done || o.z < 0) {
+            continue;
+        }
+        var z = Math.min(o.z, 1.1);
+        var sc = scaleAt(z);
+        if (o.type === 'log' || o.type === 'branch') {
+            items.push(sprite(o.type, o.type, C.CX, yAt(z), sc));
+        } else if (o.type === 'pu') {
+            items.push(sprite('pu_' + o.kind, 'pu', laneX(o.lane, z), yAt(z) - 6 * sc, sc));
+        } else {
+            items.push(sprite(o.type, o.type, laneX(o.lane, z), yAt(z), sc));
+        }
+    }
+
+    var trees = [];
+    var order = s.treeZ.slice().sort(function (a, b) {
+        return a - b;
+    });
+    for (var j = 0; j < order.length; j++) {
+        var tz = order[j];
+        var ts = scaleAt(tz);
+        var off = C.LANE_GAP * 2.3 * ts;
+        trees.push(sprite('tree_' + s.biome, 'tree', C.CX - off, yAt(tz), ts));
+        trees.push(sprite('tree_' + s.biome, 'tree', C.CX + off, yAt(tz), ts));
+    }
+
+    var marks = [];
+    for (var m = 0; m < s.markZ.length; m++) {
+        var mz = s.markZ[m];
+        var ms = scaleAt(mz);
+        var mw = Math.max(2, Math.round(6 * ms));
+        var mh = Math.max(3, Math.round(22 * ms));
+        var my = Math.round(yAt(mz) - mh);
+        marks.push({ x: Math.round(C.CX - C.LANE_GAP * 0.5 * ms - mw / 2), y: my, w: mw, h: mh });
+        marks.push({ x: Math.round(C.CX + C.LANE_GAP * 0.5 * ms - mw / 2), y: my, w: mw, h: mh });
+    }
+
+    return {
+        bg: '/common/bg_' + s.biome + '.png',
+        bear: {
+            src: '/common/bear_' + key + '.png',
+            x: Math.round(s.px - bw / 2),
+            y: C.GROUND_Y - bh + 8 - lift,
+            w: bw,
+            h: bh
+        },
+        shadow: { x: Math.round(s.px - shadowW / 2), w: shadowW },
+        bees: {
+            show: s.stumbleT > 0,
+            src: '/common/bees_' + (Math.floor(s.frame / 2) % 2) + '.png',
+            x: Math.round(s.px - 75),
+            y: C.GROUND_Y + 4 + (s.frame % 6 < 3 ? 0 : 3)
+        },
+        items: items,
+        trees: trees,
+        marks: marks,
+        hud: {
+            score: s.score,
+            honey: s.honey,
+            shield: s.shieldT > 0,
+            magnet: s.magnetT > 0,
+            x2: s.x2T > 0
+        }
+    };
+}
+
+export default {
+    C: C,
+    BEAR: BEAR,
+    createRng: createRng,
+    newGame: newGame,
+    input: input,
+    step: step,
+    revive: revive,
+    view: view,
+    scaleAt: scaleAt,
+    yAt: yAt,
+    laneX: laneX,
+    bucketOf: bucketOf
+};
