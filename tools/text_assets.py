@@ -12,16 +12,23 @@ OUT = os.path.join(ROOT, 'common', 't')
 FONT = os.path.join(os.path.dirname(__file__), 'fonts', 'Fredoka-TR.ttf')  # Türkçe harfler eklenmiş (fonts/add_turkish.py)
 BROWN = (74, 42, 16)
 # biçim: (boyut, ağırlık, renk, kontur)
+# "bal peteği" arayüzü: altın yazı + kalın kahve kontur, düğme yazıları kahve
+HONEY = (255, 200, 40)
+BTN = (92, 48, 10)
 STYLES = {
-    'logo':  (42, 'Bold', (255, 194, 26), BROWN),
-    'title': (32, 'SemiBold', (255, 194, 26), BROWN),
-    'btn':   (24, 'SemiBold', (40, 24, 8), None),
-    'start': (23, 'SemiBold', (150, 210, 80), (20, 40, 10)),
-    'hint':  (20, 'Medium', (220, 228, 232), None),
-    'label': (24, 'SemiBold', (255, 255, 255), BROWN),
-    'tip':   (27, 'SemiBold', (255, 194, 26), BROWN),
+    'logo':   (58, 'Bold', HONEY, BROWN),
+    'title':  (36, 'SemiBold', (255, 210, 60), BROWN),
+    'btnbig': (28, 'SemiBold', BTN, None),
+    'btn':    (23, 'SemiBold', BTN, None),
+    'btnsm':  (21, 'SemiBold', BTN, None),
+    'hint':   (17, 'Medium', (255, 240, 210), (60, 30, 5)),
+    'label':  (20, 'SemiBold', (255, 240, 210), None),
+    'tip':    (25, 'SemiBold', BTN, None),
 }
-DIGITS = {'hud': 40, 'big': 52, 'small': 26, 'tiny': 21}
+# rakam sınıfı: (boyut, renk, kontur)
+DIGITS = {'hud': (34, (255, 255, 255), BROWN), 'big': (76, (255, 255, 255), BROWN),
+          'small': (22, (255, 255, 255), None), 'tiny': (20, (255, 255, 255), None),
+          'gold': (21, (255, 210, 60), None)}
 
 def font(size, weight):
     f = ImageFont.truetype(FONT, size, layout_engine=ImageFont.Layout.BASIC)
@@ -30,7 +37,7 @@ def font(size, weight):
 
 def render(text, size, weight, color, stroke):
     f = font(size, weight)
-    sw = max(2, size // 11) if stroke else 0
+    sw = max(2, size // 10) if stroke else 0
     l, t, r, b = f.getbbox(text, stroke_width=sw)
     asc, desc = f.getmetrics()
     w, h = r - l + 2, asc + desc + 2 * sw + 2
@@ -62,11 +69,11 @@ def main():
             im.save(os.path.join(OUT, '%s_%s.png' % (lang, key)), optimize=True)
             lbl[lang][key] = [im.width, im.height]
     dig = {}
-    for cls, size in DIGITS.items():
+    for cls, (size, col, stroke) in DIGITS.items():
         ws = {}
         h = 0
         for ch in '0123456789+':
-            im = render(ch, size, 'SemiBold', (255, 255, 255), BROWN)
+            im = render(ch, size, 'SemiBold', col, stroke)
             name = 'plus' if ch == '+' else ch
             im.save(os.path.join(OUT, '%s_%s.png' % (cls, name)), optimize=True)
             ws[name] = im.width

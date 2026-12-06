@@ -6,11 +6,15 @@
 import TM from './textmap.js';
 
 var UI_SLOTS = 30;           // görsel yuvası
-var PILL_SLOTS = 3;          // dokunulabilir düğme
+var PILL_SLOTS = 4;          // dokunulabilir düğme alanı
 var CX = 233;
-var PILL_W = 270;
-var PILL_H = 44;
-var HONEY_ICON = { src: '/common/honey_2.png', w: 21, h: 25 };
+var HONEY_ICON = { src: '/common/honey_2.png', w: 18, h: 22 };
+// "bal peteği" düğme ve rozet görselleri (tools/ui_assets.py ile aynı ölçüler)
+var BTN_SHADOW = 6;
+var BTN = { g_l: [270, 52], g_m: [250, 52], g_s: [220, 52], g_tip: [300, 50], c_l: [270, 48], c_m: [200, 44], c_s: [118, 42] };
+var BADGE = { hud: [130, 48], honey: [78, 28], stat: [190, 34] };
+var MENU_BEAR = { src: '/common/bear_menu.png', w: 77, h: 124 };
+var STROKED = { hud: true, big: true };   // konturlu rakamlar biraz sıkıştırılır
 
 function label(lang, key, y) {
     var s = TM.lbl[lang][key];
@@ -27,7 +31,7 @@ function digits(cls, value, plus) {
         var name = str.charAt(i) === '+' ? 'plus' : str.charAt(i);
         var w = d.w[name];
         out.push({ src: '/common/t/' + cls + '_' + name + '.png', x: x, y: 0, w: w, h: d.h });
-        x += w - Math.round(d.h / 9);   // kontur payı kadar sıkıştır
+        x += w - (STROKED[cls] ? Math.round(d.h / 9) : 0);   // kontur payı kadar sıkıştır
     }
     return out;
 }
@@ -65,14 +69,32 @@ function icon(img) {
     return part([{ src: img.src, x: 0, y: 0, w: img.w, h: img.h }]);
 }
 
-function center(list, lang, key, cy) {
+function center(list, lang, key, cy, cx) {
     var l = label(lang, key, 0);
+    if (cx !== undefined) {
+        l.x = Math.round(cx - l.w / 2);
+    }
     l.y = Math.round(cy - l.h / 2);
     list.push(l);
 }
-function pill(sprites, pills, lang, key, cy, act) {
-    pills.push({ x: CX - PILL_W / 2, y: Math.round(cy - PILL_H / 2), w: PILL_W, h: PILL_H, act: act });
-    center(sprites, lang, key, cy);
+function badge(list, kind, cx, cy) {
+    var b = BADGE[kind];
+    list.push({ src: '/common/ui/badge_' + kind + '.png', x: Math.round(cx - b[0] / 2), y: Math.round(cy - b[1] / 2), w: b[0], h: b[1] });
+}
+// Düğme: görsel (gölgesiyle) + üstüne yazı + dokunma alanı
+function button(sprites, pills, lang, key, kind, cx, cy, act) {
+    var b = BTN[kind];
+    var x = Math.round(cx - b[0] / 2);
+    var y = Math.round(cy - b[1] / 2);
+    sprites.push({ src: '/common/ui/btn_' + kind + '.png', x: x, y: y, w: b[0], h: b[1] + BTN_SHADOW });
+    center(sprites, lang, key, cy + 1, cx);
+    if (act) {
+        pills.push({ x: x, y: y, w: b[0], h: b[1], act: act });
+    }
+}
+function statRow(L, best, total, cy, sp) {
+    badge(sp, 'stat', CX, cy);
+    row([word(L, 'best'), part(digits('tiny', best)), icon(HONEY_ICON), part(digits('gold', total))], cy, 7, sp);
 }
 
 // st: { screen: 'menu'|'play'|'pause'|'over'|'settings', lang, hasRun, best, total,
@@ -82,45 +104,52 @@ function layout(st) {
     var sp = [];
     var pills = [];
     if (st.screen === 'play' || st.screen === 'pause') {
-        row([part(digits('hud', st.score))], 50, 0, sp);
-        row([icon(HONEY_ICON), part(digits('small', st.honey))], 92, 6, sp);
-        if (st.tip) {
-            center(sp, L, 'tip_' + st.tip, 174);
+        badge(sp, 'hud', CX, 54);
+        row([part(digits('hud', st.score))], 54, 0, sp);
+        badge(sp, 'honey', CX, 98);
+        row([icon(HONEY_ICON), part(digits('gold', st.honey))], 98, 6, sp);
+        if (st.tip && st.screen === 'play') {
+            button(sp, pills, L, 'tip_' + st.tip, 'g_tip', CX, 174, '');
         }
     }
     if (st.screen === 'pause') {
-        center(sp, L, 'paused', 205);
-        center(sp, L, 'resume', 255);
+        center(sp, L, 'paused', 172);
+        button(sp, pills, L, 'resume_btn', 'g_s', CX, 250, 'resume');
+        center(sp, L, 'or_tap', 314);
     } else if (st.screen === 'menu') {
-        sp.push({ src: '/common/bear_menu.png', x: CX - 35, y: 64, w: 70, h: 77 });
-        center(sp, L, 'logo', 166);
         if (st.hasRun) {
-            pill(sp, pills, L, 'cont', 214, 'continue');
-            center(sp, L, 'or_new', 252);
-            pill(sp, pills, L, 'settings_btn', 292, 'settings');
-            row([word(L, 'best'), part(digits('tiny', st.best)), icon(HONEY_ICON), part(digits('tiny', st.total))], 344, 8, sp);
+            sp.push({ src: MENU_BEAR.src, x: CX - Math.round(MENU_BEAR.w / 2), y: 46, w: MENU_BEAR.w, h: MENU_BEAR.h });
+            center(sp, L, 'logo', 202);
+            button(sp, pills, L, 'cont_btn', 'g_l', CX, 262, 'continue');
+            button(sp, pills, L, 'new_run', 'c_m', CX, 322, 'newrun');
+            button(sp, pills, L, 'how_s', 'c_s', 170, 378, 'tutorial');
+            button(sp, pills, L, 'settings_btn', 'c_s', 296, 378, 'settings');
         } else {
-            center(sp, L, 'hint1', 205);
-            center(sp, L, 'hint2', 230);
-            pill(sp, pills, L, 'how', 266, 'tutorial');
-            pill(sp, pills, L, 'settings_btn', 314, 'settings');
-            row([word(L, 'best'), part(digits('tiny', st.best)), icon(HONEY_ICON), part(digits('tiny', st.total))], 356, 8, sp);
-            center(sp, L, 'start', 386);
+            sp.push({ src: MENU_BEAR.src, x: CX - Math.round(MENU_BEAR.w / 2), y: 54, w: MENU_BEAR.w, h: MENU_BEAR.h });
+            center(sp, L, 'logo', 216);
+            center(sp, L, 'hint1', 258);
+            button(sp, pills, L, 'play', 'g_m', CX, 304, 'start');
+            button(sp, pills, L, 'how_s', 'c_s', 170, 364, 'tutorial');
+            button(sp, pills, L, 'settings_btn', 'c_s', 296, 364, 'settings');
+            statRow(L, st.best, st.total, 414, sp);
         }
     } else if (st.screen === 'over') {
-        center(sp, L, 'msg_' + st.msg, 96);
-        row([part(digits('big', st.score))], 148, 0, sp);
-        row([icon(HONEY_ICON), part(digits('small', st.runHoney, true)), part([]), icon(HONEY_ICON), part(digits('small', st.total))], 202, 8, sp);
-        row([word(L, 'best'), part(digits('small', st.best))], 238, 8, sp);
+        center(sp, L, 'msg_' + st.msg, 95);
+        row([part(digits('big', st.score))], 158, 0, sp);
+        badge(sp, 'stat', CX, 226);
+        row([icon(HONEY_ICON), part(digits('gold', st.runHoney, true)), part([]), icon(HONEY_ICON), part(digits('tiny', st.total))], 226, 7, sp);
         if (st.canRevive) {
-            pill(sp, pills, L, 'revive', 290, 'revive');
+            button(sp, pills, L, 'revive', 'g_l', CX, 292, 'revive');
+            button(sp, pills, L, 'retry_btn', 'c_m', CX, 356, 'retry');
+        } else {
+            button(sp, pills, L, 'retry_btn', 'g_s', CX, 298, 'retry');
+            statRow(L, st.best, st.total, 362, sp);
         }
-        center(sp, L, 'retry', 346);
     } else if (st.screen === 'settings') {
-        center(sp, L, 'settings', 110);
-        pill(sp, pills, L, 'lang', 175, 'lang');
-        pill(sp, pills, L, 'vib_' + st.vib, 232, 'vib');
-        pill(sp, pills, L, 'back', 320, 'back');
+        center(sp, L, 'settings', 108);
+        button(sp, pills, L, 'lang', 'c_l', CX, 184, 'lang');
+        button(sp, pills, L, 'vib_' + st.vib, 'c_l', CX, 248, 'vib');
+        button(sp, pills, L, 'back', 'g_s', CX, 330, 'back');
     }
     return { sprites: sp.slice(0, UI_SLOTS), pills: pills.slice(0, PILL_SLOTS) };
 }

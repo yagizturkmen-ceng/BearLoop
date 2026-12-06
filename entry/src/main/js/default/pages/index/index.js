@@ -162,8 +162,7 @@ export default {
         hasRun: false,
         noRun: true,
         showCount: false,
-        countSrc: '/common/count_3.png',
-        showTip: false
+        countSrc: '/common/count_3.png'
     }),
 
     onInit: function () {
@@ -318,12 +317,23 @@ export default {
     onP2: function () {
         this.onPill(2);
     },
+    onP3: function () {
+        this.onPill(3);
+    },
     onPill: function (i) {
         var act = this.pillAct[i];
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         if (act === 'continue') {
             this.onContinue();
+        } else if (act === 'start' || act === 'newrun' || act === 'retry') {
+            if (this.state === 'menu' || this.state === 'over') {
+                this.startGame();
+            }
+        } else if (act === 'resume') {
+            if (this.state === 'pause') {
+                this.resume();
+            }
         } else if (act === 'tutorial') {
             this.onTutorial();
         } else if (act === 'revive') {
@@ -590,7 +600,6 @@ export default {
         this.hasShield = v.hud.shield;
         this.hasMagnet = v.hud.magnet;
         this.hasX2 = v.hud.x2;
-        this.showTip = v.hud.tip !== '';
         this.showCount = v.hud.count > 0;
         if (this.showCount) {
             this.countSrc = '/common/count_' + v.hud.count + '.png';

@@ -54,15 +54,13 @@
     <!-- devam etmeden önce 3-2-1 -->
     <image class="count" show="{{showCount}}" src="{{countSrc}}"></image>
 
-    <!-- menü / oyun sonu / ayarlar ve duraklatma arka planları, öğretici ipucu zemini -->
+    <!-- menü / oyun sonu / ayarlar ve duraklatma: sahneyi karartan perde -->
     <div class="panel" show="{{showPanel}}"></div>
     <div class="panel small" show="{{showSmall}}"></div>
-    <div class="tip" show="{{showTip}}"></div>
 
-    <!-- düğmeler (ne yaptıkları logic/ui.js yerleşiminden gelir) -->
-    <div class="pill" show="{{p0.on}}" onclick="onP0" style="left: {{p0.x}}px; top: {{p0.y}}px; width: {{p0.w}}px; height: {{p0.h}}px;"></div>
-    <div class="pill" show="{{p1.on}}" onclick="onP1" style="left: {{p1.x}}px; top: {{p1.y}}px; width: {{p1.w}}px; height: {{p1.h}}px;"></div>
-    <div class="pill" show="{{p2.on}}" onclick="onP2" style="left: {{p2.x}}px; top: {{p2.y}}px; width: {{p2.w}}px; height: {{p2.h}}px;"></div>
+    <!-- ekran kenarında bal peteği halkası (her ekranda) -->
+    <image class="ring" src="/common/ui/ring.png"></image>
+
 
     <!-- yazılar, rakamlar ve menü görselleri: Fredoka ile önceden çizildi (common/t/), iki dil.
          Yuva sayısı logic/ui.js içindeki UI_SLOTS ile aynı olmalı. -->
@@ -96,4 +94,11 @@
     <image show="{{u27.on}}" src="{{u27.src}}" style="left: {{u27.x}}px; top: {{u27.y}}px; width: {{u27.w}}px; height: {{u27.h}}px;"></image>
     <image show="{{u28.on}}" src="{{u28.src}}" style="left: {{u28.x}}px; top: {{u28.y}}px; width: {{u28.w}}px; height: {{u28.h}}px;"></image>
     <image show="{{u29.on}}" src="{{u29.src}}" style="left: {{u29.x}}px; top: {{u29.y}}px; width: {{u29.w}}px; height: {{u29.h}}px;"></image>
+
+    <!-- dokunma alanları en üstte, saydam (ne yaptıkları logic/ui.js yerleşiminden gelir).
+         Sayı logic/ui.js içindeki PILL_SLOTS ile aynı olmalı. -->
+    <div class="pill" show="{{p0.on}}" onclick="onP0" style="left: {{p0.x}}px; top: {{p0.y}}px; width: {{p0.w}}px; height: {{p0.h}}px;"></div>
+    <div class="pill" show="{{p1.on}}" onclick="onP1" style="left: {{p1.x}}px; top: {{p1.y}}px; width: {{p1.w}}px; height: {{p1.h}}px;"></div>
+    <div class="pill" show="{{p2.on}}" onclick="onP2" style="left: {{p2.x}}px; top: {{p2.y}}px; width: {{p2.w}}px; height: {{p2.h}}px;"></div>
+    <div class="pill" show="{{p3.on}}" onclick="onP3" style="left: {{p3.x}}px; top: {{p3.y}}px; width: {{p3.w}}px; height: {{p3.h}}px;"></div>
 </stack>
