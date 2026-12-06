@@ -1,8 +1,8 @@
 export default {
     onCreate() {
-        console.info('Bearloop: uygulama basladi');
+        console.info('BearLoop: uygulama basladi');
     },
     onDestroy() {
-        console.info('Bearloop: uygulama kapandi');
+        console.info('BearLoop: uygulama kapandi');
     }
 };

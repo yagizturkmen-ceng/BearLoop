@@ -1,4 +1,4 @@
-# Bearloop oyun görsellerini üretir.
+# BearLoop oyun görsellerini üretir.
 # Kullanım: python tools/build_assets.py <figma_export_klasoru> entry/src/main/js/default/common
 # figma_export: Figma'dan alınan bg_a/b/c.png ve run1, run2, crouch, jump, land.png
 import sys, os, random

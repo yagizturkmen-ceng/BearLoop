@@ -1,4 +1,4 @@
-# Bearloop - 3D ayı modeli ve poz renderları (Blender bpy, Cycles CPU)
+# BearLoop - 3D ayı modeli ve poz renderları (Blender bpy, Cycles CPU)
 import bpy, math, sys, os
 from mathutils import Vector, Matrix
 

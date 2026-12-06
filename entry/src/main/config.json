@@ -23,7 +23,7 @@
       {
         "name": "default",
         "icon": "$media:icon",
-        "label": "Bearloop",
+        "label": "BearLoop",
         "type": "page",
         "visible": true
       }

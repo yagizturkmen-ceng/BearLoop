@@ -1,4 +1,4 @@
-// Bearloop - Huawei Watch GT4 çizim ve platform katmanı
+// BearLoop - Huawei Watch GT4 çizim ve platform katmanı
 // Oyun mantığı logic/core.js içinde; bu dosya yalnızca zamanlayıcı, girişler,
 // depolama, titreşim ve ekran bağlamalarıyla ilgilenir.
 import storage from '@system.storage';
