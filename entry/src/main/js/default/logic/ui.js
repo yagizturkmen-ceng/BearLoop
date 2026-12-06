@@ -321,7 +321,7 @@ function layout(st) {
         button(sp, pills, L, st.easy ? 'easy_on' : 'easy_off', 'c_n', CX, 232, 'easy');
         button(sp, pills, L, 'stats_btn', 'g_n', CX, 280, 'stats');
         if (st.achNew > 0) {
-            note(sp, 390, 280 + 14, st.achNew);
+            note(sp, 360, 284, st.achNew);   // düğmenin sağ üst köşesi
         }
         button(sp, pills, L, 'how', 'c_n', CX, 328, 'tutorial');
         button(sp, pills, L, 'back', 'g_s', CX, 392, 'back');
