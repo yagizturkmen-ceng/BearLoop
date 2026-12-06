@@ -26,3 +26,27 @@ for name, w1 in WIDTH.items():
 
 for k, v in sizes.items():
     print('    %s: [%d, %d],' % (k, v[0], v[1]))
+
+# Güçler (kare kutu, 9 boyut), HUD simgeleri (30x30) ve arı sürüsü (150x64, iki kanat karesi)
+def fit_box(im, w, h):
+    k = min(w / im.width, h / im.height)
+    r = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    box = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    box.alpha_composite(r, ((w - r.width) // 2, (h - r.height) // 2))
+    return box
+
+PU = 48
+for kind in ('shield', 'magnet', 'x2'):
+    path = os.path.join(SRC, 'pu_%s.png' % kind)
+    if not os.path.exists(path):
+        continue
+    im = Image.open(path).convert('RGBA'); im = im.crop(im.getbbox())
+    for i, s in enumerate(BUCKETS):
+        n = max(4, round(PU * s))
+        fit_box(im, n, n).save(os.path.join(OUT, 'pu_%s_%d.png' % (kind, i)))
+    fit_box(im, 30, 30).save(os.path.join(OUT, 'hud_%s.png' % kind))
+for f in (0, 1):
+    path = os.path.join(SRC, 'bees_%d.png' % f)
+    if os.path.exists(path):
+        im = Image.open(path).convert('RGBA'); im = im.crop(im.getbbox())
+        fit_box(im, 150, 64).save(os.path.join(OUT, 'bees_%d.png' % f))
