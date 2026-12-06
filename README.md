@@ -1,4 +1,4 @@
-# Run Bear
+# Bearloop
 
 Huawei Watch GT4 için özgün bir sonsuz koşu oyunu. Bolu ormanlarında bir ayı yavrusu üç şeritli orman yolunda kaçıyor: kayalardan şerit değiştirerek kurtuluyor, devrik kütüklerin üstünden zıplıyor, yoldaki balları topluyor. Oyun ilerledikçe hızlanıyor. Rekor skor saatin içinde saklanıyor.
 
@@ -114,7 +114,7 @@ tools/                          # görsel üretim betikleri, Blender ayı modeli
 
 1. [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/) indir ve kur. Lite Wearable şablonunu gösteren bir sürüm seç (3.1.x güvenli tercih).
 2. İlk açılışta SDK'yı indirmesine izin ver. SDK Manager'da **Lite Wearable / JS** bileşeninin kurulu olduğundan emin ol.
-3. **File > New > Create Project** ile **Lite Wearable > Empty Ability (JS)** şablonuyla yeni bir proje oluştur. Paket adını `com.yagiz.runbear` yap.
+3. **File > New > Create Project** ile **Lite Wearable > Empty Ability (JS)** şablonuyla yeni bir proje oluştur. Paket adını `com.yagiz.bearloop` yap.
 4. Bu repodaki `entry/src/main/js/default/` klasörünü yeni projenin aynı yolundaki klasörün **üstüne kopyala**. `config.json` içindeki `label` ve `bundleName` alanlarını bu repodakiyle eşle (diğer alanları DevEco'nun oluşturduğu gibi bırak).
 5. `entry/src/main/resources/base/media/icon.png` için kendi simgeni koyabilirsin (şablonun simgesi de çalışır).
 

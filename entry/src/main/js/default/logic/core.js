@@ -1,4 +1,4 @@
-// Run Bear oyun çekirdeği
+// Bearloop oyun çekirdeği
 // Platformdan bağımsız saf oyun mantığı: zamanlayıcı, depolama, titreşim, çizim yok.
 // Saat (Lite Wearable) ve ileride Android aynı modülü kullanır; her platform yalnızca
 // step() çağırır, input() ile hareket gönderir ve view() çıktısını ekrana çizer.

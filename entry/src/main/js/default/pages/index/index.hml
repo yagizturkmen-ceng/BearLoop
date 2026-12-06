@@ -1,4 +1,4 @@
-<!-- Run Bear - ana sahne (466x466) -->
+<!-- Bearloop - ana sahne (466x466) -->
 <stack class="screen" onclick="onTap" onswipe="onSwipe" onlongpress="onLongPress">
     <!-- arka plan: koşu ilerledikçe sabah, sonbahar, gece (common/bg_*.png) -->
     <image class="bg" src="{{bgSrc}}"></image>
@@ -33,7 +33,7 @@
     <!-- menü -->
     <div class="panel" if="{{isMenu}}">
         <image class="menu-bear" src="/common/bear_menu.png"></image>
-        <text class="title">Run Bear</text>
+        <text class="title">Bearloop</text>
         <text class="hint">Sola / sağa kaydır: şerit</text>
         <text class="hint">Dokun / yukarı: zıpla</text>
         <text class="hint">Aşağı kaydır: kay</text>

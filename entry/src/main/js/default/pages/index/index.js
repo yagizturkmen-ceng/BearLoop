@@ -1,4 +1,4 @@
-// Run Bear - Huawei Watch GT4 çizim ve platform katmanı
+// Bearloop - Huawei Watch GT4 çizim ve platform katmanı
 // Oyun mantığı logic/core.js içinde; bu dosya yalnızca zamanlayıcı, girişler,
 // depolama, titreşim ve ekran bağlamalarıyla ilgilenir.
 import storage from '@system.storage';
@@ -7,8 +7,8 @@ import app from '@system.app';
 import Core from '../../logic/core.js';
 
 var FRAME_MS = 40;           // ~25 fps
-var BEST_KEY = 'runbear_best';
-var TOTAL_KEY = 'runbear_honey_total';
+var BEST_KEY = 'bearloop_best';
+var TOTAL_KEY = 'bearloop_honey_total';
 
 function buzz() {
     try {

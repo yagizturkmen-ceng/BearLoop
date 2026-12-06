@@ -1,4 +1,4 @@
-// Run Bear çekirdek mantık testleri: node --test test/
+// Bearloop çekirdek mantık testleri: node --test test/core.test.cjs
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Core = require('./load-core.cjs')();
