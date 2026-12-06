@@ -437,7 +437,7 @@ export default {
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         this.clearRun();
-        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up });
+        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus });
         this.message = '';
         this.play();
     },
@@ -499,7 +499,7 @@ export default {
     },
     startGame: function () {
         this.clearRun();
-        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up });
+        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus });
         this.message = '';
         this.play();
     },
@@ -603,7 +603,7 @@ export default {
             var e = events[i];
             if (e === 'stumble') {
                 buzz(this.vibMode(), 'stumble');
-            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick' || e === 'close') {
+            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick' || e === 'close' || e === 'mini') {
                 buzz(this.vibMode(), 'tap');
             } else if (e === 'go') {
                 buzz(this.vibMode(), 'go');
@@ -639,6 +639,9 @@ export default {
         this.save.daily = tmp.daily;
         this.totalHoney += got.honey;
         this.taskHoney = got.honey;
+        if (got.setDone && this.save.bonus < 10) {
+            this.save.bonus++;   // 3 görevin hepsi bitti: kalıcı puan bonusu +%10
+        }
         // istatistikler ve başarımlar (ödül toplam bala eklenir)
         this.save.best = this.best;
         this.save.honey = this.totalHoney;
@@ -825,6 +828,8 @@ export default {
             vib: this.save ? this.save.settings.vib : 'on',
             tip: h.tip,
             close: !!h.close,
+            mini: h.mini,
+            bonus: this.save ? this.save.bonus : 0,
             easy: this.save ? this.save.settings.easy : false,
             outfit: this.save ? this.save.outfit : 'classic',
             achNew: this.save ? this.save.achNew : 0
@@ -863,7 +868,7 @@ export default {
         }
         var i;
         var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
-            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + extra;
+            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0);
         if (sig === this.uiSig) {
             return;          // yalnızca değişince yeniden yerleştir
         }

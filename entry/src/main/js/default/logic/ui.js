@@ -15,7 +15,7 @@ var HONEY_ICON = { src: '/common/honey_2.png', w: 18, h: 22 };
 var BTN_SHADOW = 6;
 var BTN = { c_xs: [98, 42], g_l: [270, 52], g_m: [250, 52], g_s: [220, 52], g_tip: [300, 50], c_l: [270, 48], c_m: [200, 44], c_s: [118, 42], c_n: [270, 42], g_n: [270, 42], c_t: [126, 38], g_t: [126, 38] };
 var BADGE = { hud: [130, 48], honey: [78, 28], stat: [190, 34], line: [300, 30] };
-var STROKED = { hud: true, big: true };   // konturlu rakamlar biraz sıkıştırılır
+var STROKED = { hud: true, big: true, mini: true };   // konturlu rakamlar biraz sıkıştırılır
 
 function label(lang, key, y) {
     var s = TM.lbl[lang][key];
@@ -30,7 +30,7 @@ function digits(cls, value, plus, raw) {
     var x = 0;
     for (var i = 0; i < str.length; i++) {
         var ch = str.charAt(i);
-        var name = ch === '+' ? 'plus' : (ch === '/' ? 'slash' : ch);
+        var name = ch === '+' ? 'plus' : (ch === '/' ? 'slash' : (ch === '%' ? 'pct' : ch));
         var w = d.w[name];
         out.push({ src: '/common/t/' + cls + '_' + name + '.png', x: x, y: 0, w: w, h: d.h });
         x += w - (STROKED[cls] ? Math.round(d.h / 9) : 0);   // kontur payı kadar sıkıştır
@@ -166,6 +166,12 @@ function layout(st) {
             button(sp, pills, L, 'tip_' + st.tip, 'g_tip', CX, 174, '');
         } else if (st.close && st.screen === 'play') {
             center(sp, L, 'close', 156);
+        } else if (st.mini && st.screen === 'play') {
+            if (st.mini.done) {
+                center(sp, L, 'mini_done', 146);
+            } else {
+                row([part(digits('mini', 0, false, st.mini.prog + '/' + st.mini.goal)), word(L, 'm_' + st.mini.id)], 146, 7, sp);
+            }
         }
     }
     if (st.screen === 'pause') {
@@ -193,7 +199,12 @@ function layout(st) {
         }
     } else if (st.screen === 'tasks') {
         center(sp, L, 'tasks_title', 78);
-        row([word(L, 'streak'), part(digits('small', st.streak || 0)), word(L, 'days')], 112, 6, sp);
+        if (st.bonus > 0) {
+            row([word(L, 'streak'), part(digits('small', st.streak || 0)), word(L, 'days'), part([]), word(L, 'bonus'),
+                part(digits('gold', 0, false, '+' + st.bonus * 10 + '%'))], 112, 6, sp);
+        } else {
+            row([word(L, 'streak'), part(digits('small', st.streak || 0)), word(L, 'days')], 112, 6, sp);
+        }
         var tl = st.tasks || [];
         for (var i = 0; i < tl.length && i < 3; i++) {
             var t = tl[i];

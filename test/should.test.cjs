@@ -50,3 +50,28 @@ test('pil dostu mod: %20 altı ve şarjsız', () => {
   for (let f = 0; f < 30; f++) if (Power.shouldRender(f, true)) drawn++;
   assert.equal(drawn, 20);
 });
+
+test('koşu içi mini görev: gelir, ilerler, ödül verir', () => {
+  const g = Core.newGame({ seed: 5 });   // 5 % 9973 % 5 = 0: kay
+  const m = Core.MINI[g.miniSeed % Core.MINI.length];
+  while (!g.mini && !g.over) Core.step(g);
+  assert.ok(g.mini, 'mini görev geldi');
+  assert.equal(Core.view(g).hud.mini.id, m.id);
+  const honey0 = g.honey;
+  g[m.field] += m.goal;
+  const ev = Core.step(g);
+  assert.ok(ev.includes('mini'));
+  assert.equal(g.mini.done, 1);
+  assert.ok(g.honey >= honey0 + m.goal * (m.field === 'honey' ? 1 : 0) + Core.C.MINI_HONEY);
+  assert.ok(Core.view(g).hud.mini.done);
+  const r = Core.restore(Core.snapshot(g));
+  assert.equal(r.mini.done, 1);
+});
+
+test('kalıcı puan bonusu: +%10/seviye, puan tam sayı', () => {
+  const a = Core.newGame({ seed: 9, rand: () => 0.99 });
+  const b = Core.newGame({ seed: 9, rand: () => 0.99, bonus: 5 });
+  for (let i = 0; i < 500; i++) { Core.step(a); Core.step(b); }
+  assert.ok(Number.isInteger(b.score));
+  assert.ok(b.score >= Math.floor(a.score * 1.5) - 1 && b.score <= Math.ceil(a.score * 1.5) + 1, a.score + ' / ' + b.score);
+});

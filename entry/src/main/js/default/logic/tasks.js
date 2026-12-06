@@ -119,12 +119,14 @@ function apply(save, stats, key) {
     for (var j = 0; j < d.list.length; j++) {
         all = all && !!d.list[j].done;
     }
+    var setDone = false;
     if (all && !d.bonus) {
         d.bonus = 1;
+        setDone = true;
         gained += STREAK_BONUS * Math.min(d.streak, STREAK_MAX);
     }
     save.honey = (save.honey || 0) + gained;
-    return { honey: gained, done: done, streakUp: streakUp };
+    return { honey: gained, done: done, streakUp: streakUp, setDone: setDone };
 }
 
 function pending(save, key) {

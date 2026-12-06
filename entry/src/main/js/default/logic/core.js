@@ -22,6 +22,11 @@ var C = {
     POWER_FRAMES: 250,
     POWER_LEVEL_FRAMES: 50,   // her yükseltme seviyesi +2 sn
     POWER_MAX_LEVEL: 5,
+    MINI_AT: 75,              // koşunun 3. saniyesinde mini görev gelir
+    MINI_SHOW: 125,           // ilk gösterim (5 sn)
+    MINI_SHOW_STEP: 50,       // ilerleyince 2 sn
+    MINI_HONEY: 10,
+    MINI_SCORE: 50,
     REVIVE_SHIELD: 60,
     REVIVE_COST: 30,
     BIOME_SCORE: 700,
@@ -134,10 +139,24 @@ function sprite(file, sizeKey, cx, footY, s) {
 // opts.seed: aynı tohum + aynı girdiler = aynı koşu (iki platformda da)
 // opts.rand: testler için dışarıdan rastgele sayı fonksiyonu (kayda yazılmaz)
 // opts.tutorial: koşu öğreticiyle başlar
+// Koşu içi mini görevler: sayaç alanı ve hedef
+var MINI = [
+    { id: 'slides', field: 'nSlide', goal: 3 },
+    { id: 'jumps', field: 'nJump', goal: 5 },
+    { id: 'honey', field: 'honey', goal: 25 },
+    { id: 'powers', field: 'nPower', goal: 2 },
+    { id: 'close', field: 'nClose', goal: 2 }
+];
+
 function newGame(opts) {
     opts = opts || {};
     var seed = (opts.seed >>> 0) || ((Math.floor(Math.random() * 4294967295) >>> 0) || 1);
     return {
+        bonus: Math.max(0, Math.min(10, Math.floor(Number(opts.bonus) || 0))),   // kalıcı puan çarpanı: +%10/seviye
+        scoreAcc: 0,
+        mini: null,          // { i: MINI sırası, base, prog, done }
+        miniShow: 0,
+        miniSeed: seed % 9973,
         rand: opts.rand || null,
         rng: seed,
         score: 0,
@@ -304,7 +323,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose', 'up'];
+    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose', 'up', 'bonus', 'scoreAcc', 'mini', 'miniShow', 'miniSeed'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -405,7 +424,7 @@ function step(s) {
             if (o.type === 'honey' && (o.lane === s.lane || s.magnetT > 0)) {
                 o.done = true;
                 s.honey++;
-                s.score += 10 * mult;
+                addScore(s, 10 * mult);
                 ev.push('honey');
             } else if (o.type === 'pu' && o.lane === s.lane) {
                 o.done = true;
@@ -428,7 +447,7 @@ function step(s) {
                        (o.type === 'branch' && s.frame - s.slideF <= C.CLOSE_FRAMES + 4);
             if (late) {
                 s.honey += C.CLOSE_HONEY;
-                s.score += 25 * mult;
+                addScore(s, 25 * mult);
                 s.nClose++;
                 s.closeT = C.CLOSE_SHOW;
                 ev.push('close');
@@ -444,8 +463,9 @@ function step(s) {
     }
 
     if (s.frame % 5 === 0) {
-        s.score += mult;
+        addScore(s, mult);
     }
+    stepMini(s, ev);
 
     // dünya hareketi
     for (var m = 0; m < s.markZ.length; m++) {
@@ -574,6 +594,51 @@ function upLevels(u) {
 function powerFrames(level) {
     return C.POWER_FRAMES + C.POWER_LEVEL_FRAMES * (level || 0);
 }
+// Puan ekle: kalıcı çarpan varsa onda birlik artıklar biriktirilir (puan hep tam sayı)
+function addScore(s, pts) {
+    if (!s.bonus) {
+        s.score += pts;
+        return;
+    }
+    s.scoreAcc += pts * (10 + s.bonus);
+    var whole = Math.floor(s.scoreAcc / 10);
+    s.score += whole;
+    s.scoreAcc -= whole * 10;
+}
+
+function stepMini(s, ev) {
+    if (s.tut !== 0) {
+        return;
+    }
+    if (!s.mini) {
+        if (s.frame >= C.MINI_AT) {
+            var i = s.miniSeed % MINI.length;
+            s.mini = { i: i, base: s[MINI[i].field], prog: 0, done: 0 };
+            s.miniShow = C.MINI_SHOW;
+        }
+        return;
+    }
+    if (s.miniShow > 0) {
+        s.miniShow--;
+    }
+    if (s.mini.done) {
+        return;
+    }
+    var m = MINI[s.mini.i];
+    var p = Math.min(m.goal, s[m.field] - s.mini.base);
+    if (p > s.mini.prog) {
+        s.mini.prog = p;
+        s.miniShow = Math.max(s.miniShow, C.MINI_SHOW_STEP);
+        if (p >= m.goal) {
+            s.mini.done = 1;
+            s.honey += C.MINI_HONEY;
+            addScore(s, C.MINI_SCORE);
+            s.miniShow = C.MINI_SHOW_STEP * 2;
+            ev.push('mini');
+        }
+    }
+}
+
 function activate(s, kind) {
     var up = s.up || {};
     if (kind === 'shield') {
@@ -799,7 +864,8 @@ function view(s) {
             x2: s.x2T > 0,
             count: s.count > 0 ? Math.ceil(s.count / C.COUNT_FRAMES) : 0,
             tip: tipOf(s),
-            close: s.closeT > 0
+            close: s.closeT > 0,
+            mini: s.mini && s.miniShow > 0 ? { id: MINI[s.mini.i].id, prog: s.mini.prog, goal: MINI[s.mini.i].goal, done: s.mini.done } : null
         }
     };
 }
@@ -817,6 +883,7 @@ export default {
     snapshot: snapshot,
     restore: restore,
     powerFrames: powerFrames,
+    MINI: MINI,
     view: view,
     scaleAt: scaleAt,
     yAt: yAt,
