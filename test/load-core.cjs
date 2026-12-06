@@ -14,6 +14,6 @@ module.exports = function loadCore(name) {
     .replace(/^import\s+(\w+)\s+from\s+'\.\/([\w.]+)';$/mg, (m, id, dep) => { deps[id] = loadCore(dep); return ''; })
     .replace(/export default/, 'module.exports =');
   const mod = { exports: {} };
-  vm.runInNewContext(src, Object.assign({ module: mod, Math, JSON, Number, isNaN, String }, deps), { filename: file });
+  vm.runInNewContext(src, Object.assign({ module: mod, Math, JSON, Number, isNaN, String, Date, Object }, deps), { filename: file });
   return mod.exports;
 };

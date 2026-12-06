@@ -155,6 +155,9 @@ function newGame(opts) {
         spawnIn: 20,
         frame: 0,
         objs: [],
+        nJump: 0,            // günlük görevler için sayaçlar
+        nSlide: 0,
+        nPower: 0,
         nextId: 1,           // her nesneye kalıcı numara: ekranda aynı yuvada kalsın
         markZ: [0.0, 0.25, 0.5, 0.75],
         treeZ: [0.05, 0.38, 0.71],
@@ -196,12 +199,16 @@ function input(s, action) {
         if (s.act === 'run' || s.act === 'slide') {
             s.act = 'prep';
             s.actT = C.PREP_FRAMES;
+            s.nJump++;
         }
     } else if (action === 'slide') {
         if (s.act === 'air' || s.act === 'prep') {
             s.act = 'land';            // havadayken aşağı: hızlı iniş
             s.actT = C.LAND_FRAMES;
         } else {
+            if (s.act !== 'slide') {
+                s.nSlide++;
+            }
             s.act = 'slide';
             s.actT = C.SLIDE_FRAMES;
         }
@@ -285,7 +292,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT', 'lastBig'];
+    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -390,6 +397,7 @@ function step(s) {
             } else if (o.type === 'pu' && o.lane === s.lane) {
                 o.done = true;
                 activate(s, o.kind);
+                s.nPower++;
                 ev.push('power');
             } else if ((o.type === 'rock' && o.lane === s.lane) ||
                        (o.type === 'log' && !airborne) ||
