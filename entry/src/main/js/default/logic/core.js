@@ -41,10 +41,10 @@ var BEAR = {
 // Nesne görselleri 9 boyutta önceden çizildi (common/<ad>_<i>.png)
 var BUCKETS = [0.2, 0.28, 0.38, 0.5, 0.62, 0.76, 0.9, 1.05, 1.2];
 var SIZES = {
-    rock: [70, 58],
-    log: [335, 42],
-    branch: [335, 120],
-    honey: [54, 62],
+    rock: [84, 68],
+    log: [335, 62],
+    branch: [335, 127],
+    honey: [54, 65],
     tree: [120, 200],
     pu: [48, 48]
 };
