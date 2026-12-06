@@ -145,7 +145,7 @@ export default {
         canRevive: false,
         message: '',
         bgSrc: '/common/bg_a.png',
-        bearSrc: '/common/bear_run1.png',
+        bearSrc: '/common/bear_r0.png',
         playerX: 195,
         playerY: 268,
         bearW: 76,

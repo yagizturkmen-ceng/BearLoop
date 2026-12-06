@@ -56,12 +56,15 @@ var TUT_GAP = 25;            // adımlar arası boş yol (kare)
 var TUT_READY = 60;          // "Hazırsın" yazısı (kare)
 
 // Ayı kareleri (common/bear_<ad>.png) ve boyutları
+// Koşu döngüsü 8 kare (r0..r7); ortak kırpma sayesinde gövdenin inip kalkması karede saklı
+var RUN_FRAMES = 8;
 var BEAR = {
-    run1: [76, 112],
-    run2: [81, 112],
+    r0: [84, 124], r1: [84, 124], r2: [84, 124], r3: [84, 124],
+    r4: [84, 124], r5: [84, 124], r6: [84, 124], r7: [84, 124],
     crouch: [81, 98],
-    jump: [81, 126],
-    land: [87, 93],
+    jump: [82, 126],
+    fall: [83, 123],
+    land: [88, 93],
     slide: [95, 63]
 };
 
@@ -582,21 +585,22 @@ function spawn(s) {
 // ---------------- çizim modeli ----------------
 // Platform bu çıktıyı olduğu gibi ekrana çizer.
 function view(s) {
-    var key = 'run1';
+    var key = 'r0';
     var lift = 0;
     if (s.act === 'prep') {
         key = 'crouch';
     } else if (s.act === 'air') {
         var t = (C.AIR_FRAMES - s.actT) / C.AIR_FRAMES;
         lift = Math.round(C.JUMP_HEIGHT * Math.sin(Math.PI * t));
-        key = 'jump';
+        key = t < 0.5 ? 'jump' : 'fall';
     } else if (s.act === 'land') {
         key = 'land';
     } else if (s.act === 'slide') {
         key = 'slide';
     } else if (s.frame > 0) {
-        var stepLen = s.speed > 0.032 ? 3 : 4;
-        key = Math.floor(s.frame / stepLen) % 2 === 1 ? 'run2' : 'run1';
+        // hızlanınca adım sıklaşır (25 fps'te 1 - 1.25 kare/tık)
+        var rate = s.speed > 0.032 ? 1.25 : 1;
+        key = 'r' + (Math.floor(s.frame * rate) % RUN_FRAMES);
     }
     var bw = BEAR[key][0];
     var bh = BEAR[key][1];
