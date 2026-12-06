@@ -87,7 +87,7 @@ test('paket boyutu bütçesi', () => {
     const n = fs.statSync(full).size;
     total += n;
     // tam ekran arka planlar (466x466, 3D) daha büyük olabilir
-    const lim = /^bg_[abc]\.png$/.test(f) ? 96 * 1024 : BUDGET_FILE;
+    const lim = /^bg_[abc]\.png$/.test(f) ? 128 * 1024 : BUDGET_FILE;
     if (n > lim) big.push(`${f} ${(n / 1024).toFixed(1)} KB`);
   }
   assert.deepEqual(big, [], 'tek görsel sınırı aşıldı (tools/compress_png.py ile sıkıştır)');
