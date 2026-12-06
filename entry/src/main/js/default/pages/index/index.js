@@ -7,9 +7,11 @@ import app from '@system.app';
 import brightness from '@system.brightness';
 import sensor from '@system.sensor';
 import file from '@system.file';
+import configuration from '@system.configuration';
 import Core from '../../logic/core.js';
 import Save from '../../logic/save.js';
 import Slots from '../../logic/slots.js';
+import Ui from '../../logic/ui.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -67,7 +69,11 @@ function swipeExit(on) {
     }
 }
 
-function buzz() {
+// vib: on | soft (yalnız tökezleme ve oyun sonu) | off
+function buzz(vib, important) {
+    if (vib === 'off' || (vib === 'soft' && !important)) {
+        return;
+    }
     try {
         vibrator.vibrate({ mode: 'short' });
     } catch (e) {
@@ -87,17 +93,24 @@ function slotData(data) {
     for (k = 0; k < Core.C.MARK_SLOTS; k++) {
         data['m' + k] = { on: false, x: 0, y: 0, w: 2, h: 3 };
     }
+    for (k = 0; k < Ui.UI_SLOTS; k++) {
+        data['u' + k] = { on: false, src: '/common/t/hud_0.png', x: 0, y: 0, w: 4, h: 4 };
+    }
+    for (k = 0; k < Ui.PILL_SLOTS; k++) {
+        data['p' + k] = { on: false, x: 0, y: 0, w: 4, h: 4 };
+    }
     return data;
 }
 
-// Öğretici ipuçları (çekirdek yalnızca anahtar verir)
-var TIPS = {
-    left: 'Sola kaydır',
-    jump: 'Dokun: zıpla',
-    slide: 'Aşağı kaydır: kay',
-    hold: 'Uzun bas: duraklat',
-    ready: 'Hazırsın, koş!'
-};
+// Saatin dili: ayarda seçilmemişse sistem diline göre
+function systemLang() {
+    try {
+        var l = configuration.getLocale();
+        return l && l.language && l.language.indexOf('tr') === 0 ? 'tr' : 'en';
+    } catch (e) {
+        return 'tr';
+    }
+}
 
 // Bir yuvayı yalnızca değişen alanlarıyla güncelle
 function put(sl, it) {
@@ -124,13 +137,9 @@ function put(sl, it) {
 export default {
     data: slotData({
         state: 'menu',
-        isMenu: true,
-        isPlay: false,
-        isPause: false,
-        isOver: false,
-        score: 0,
+        showPanel: true,
+        showSmall: false,
         best: 0,
-        honey: 0,
         totalHoney: 0,
         runHoney: 0,
         canRevive: false,
@@ -154,8 +163,7 @@ export default {
         noRun: true,
         showCount: false,
         countSrc: '/common/count_3.png',
-        showTip: false,
-        tipText: ''
+        showTip: false
     }),
 
     onInit: function () {
@@ -164,6 +172,8 @@ export default {
         this.itemPool = Slots.create(Core.C.ITEM_SLOTS);
         this.treePool = Slots.create(Core.C.TREE_SLOTS);
         this.slotTmp = [];
+        this.pillAct = [];
+        this.lang = 'tr';
         this.ignoreTapUntil = 0;
         this.game = Core.newGame();
         this.loadSaved();
@@ -223,6 +233,8 @@ export default {
     },
     applySave: function (sv) {
         this.save = sv;
+        this.lang = sv.settings.lang || systemLang();
+        this.renderUi();
         this.best = sv.best;
         this.totalHoney = sv.honey;
     },
@@ -248,6 +260,7 @@ export default {
     setRun: function (on) {
         this.hasRun = on;
         this.noRun = !on;
+        this.renderUi();
     },
 
     // ---------------- girişler ----------------
@@ -259,7 +272,7 @@ export default {
             this.send('jump');
         } else if (this.state === 'pause') {
             this.resume();
-        } else {
+        } else if (this.state !== 'settings') {
             this.queueStart();
         }
     },
@@ -295,6 +308,44 @@ export default {
         this.message = '';
         this.play();
     },
+    // Düğmeler: yerleşim her ekranda hangi düğmenin ne yaptığını söyler (logic/ui.js)
+    onP0: function () {
+        this.onPill(0);
+    },
+    onP1: function () {
+        this.onPill(1);
+    },
+    onP2: function () {
+        this.onPill(2);
+    },
+    onPill: function (i) {
+        var act = this.pillAct[i];
+        this.cancelStart();
+        this.ignoreTapUntil = Date.now() + 400;
+        if (act === 'continue') {
+            this.onContinue();
+        } else if (act === 'tutorial') {
+            this.onTutorial();
+        } else if (act === 'revive') {
+            this.onRevive();
+        } else if (act === 'settings') {
+            this.setState('settings');
+        } else if (act === 'back') {
+            this.setState('menu');
+        } else if (act === 'lang') {
+            this.lang = this.lang === 'tr' ? 'en' : 'tr';
+            this.save.settings.lang = this.lang;
+            this.saveAll();
+            this.renderUi();
+        } else if (act === 'vib') {
+            var v = this.save.settings.vib;
+            this.save.settings.vib = v === 'on' ? 'soft' : (v === 'soft' ? 'off' : 'on');
+            this.saveAll();
+            buzz(this.save.settings.vib, true);
+            this.renderUi();
+        }
+    },
+
     // Menüde: öğreticiyi yeniden oyna
     onTutorial: function () {
         if (this.state !== 'menu') {
@@ -312,6 +363,8 @@ export default {
         if (this.state !== 'play') {
             if (d === 'right' && this.state === 'menu') {
                 app.terminate();
+            } else if (d === 'right' && this.state === 'settings') {
+                this.setState('menu');
             }
             return;
         }
@@ -354,10 +407,9 @@ export default {
             swipeExit(st === 'menu');
         }
         this.state = st;
-        this.isMenu = st === 'menu';
-        this.isPlay = st === 'play';
-        this.isPause = st === 'pause';
-        this.isOver = st === 'over';
+        this.showPanel = st === 'menu' || st === 'over' || st === 'settings';
+        this.showSmall = st === 'pause';
+        this.renderUi();
     },
     startGame: function () {
         this.clearRun();
@@ -444,8 +496,10 @@ export default {
     handle: function (events) {
         for (var i = 0; i < events.length; i++) {
             var e = events[i];
-            if (e === 'stumble' || e === 'shieldBreak' || e === 'power' || e === 'tip') {
-                buzz();
+            if (e === 'stumble') {
+                buzz(this.save.settings.vib, true);
+            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip') {
+                buzz(this.save.settings.vib, false);
             } else if (e === 'tutDone') {
                 this.save.tut = 1;
                 this.saveAll();
@@ -459,16 +513,16 @@ export default {
         this.stopWrist();
         keepScreen(false);
         this.clearRun();
-        buzz();
+        buzz(this.save.settings.vib, true);
         var g = this.game;
         this.runHoney = g.honey;
         this.totalHoney += g.honey;
         g.honey = 0;
         if (g.score > this.best) {
             this.best = g.score;
-            this.message = 'Yeni rekor!';
+            this.message = 'best';
         } else {
-            this.message = g.overReason === 'bees' ? 'Arılar yakaladı!' : 'Çarptın!';
+            this.message = g.overReason === 'bees' ? 'bees' : 'hit';
         }
         this.save.runs = (this.save.runs || 0) + 1;
         this.saveAll();
@@ -532,18 +586,57 @@ export default {
                 this['m' + m].on = false;
             }
         }
-        this.score = v.hud.score;
-        this.honey = v.hud.honey;
+        this.hud = v.hud;
         this.hasShield = v.hud.shield;
         this.hasMagnet = v.hud.magnet;
         this.hasX2 = v.hud.x2;
         this.showTip = v.hud.tip !== '';
-        if (this.showTip && this.tipText !== TIPS[v.hud.tip]) {
-            this.tipText = TIPS[v.hud.tip];
-        }
         this.showCount = v.hud.count > 0;
         if (this.showCount) {
             this.countSrc = '/common/count_' + v.hud.count + '.png';
+        }
+        this.renderUi();
+    },
+
+    // Menü, skor, ipucu ve düğmeler: önceden çizilmiş yazı görselleri sabit yuvalara
+    renderUi: function () {
+        var h = this.hud || { score: 0, honey: 0, tip: '' };
+        var st = {
+            screen: this.state,
+            lang: this.lang,
+            hasRun: this.hasRun,
+            best: this.best,
+            total: this.totalHoney,
+            score: this.game ? this.game.score : 0,
+            honey: h.honey,
+            runHoney: this.runHoney,
+            canRevive: this.canRevive,
+            msg: this.message || 'hit',
+            vib: this.save ? this.save.settings.vib : 'on',
+            tip: h.tip
+        };
+        var i;
+        var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
+            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib : '');
+        if (sig === this.uiSig) {
+            return;          // yalnızca değişince yeniden yerleştir
+        }
+        this.uiSig = sig;
+        var lay = Ui.layout(st);
+        for (i = 0; i < Ui.UI_SLOTS; i++) {
+            if (i < lay.sprites.length) {
+                put(this['u' + i], lay.sprites[i]);
+            } else if (this['u' + i].on) {
+                this['u' + i].on = false;
+            }
+        }
+        for (i = 0; i < Ui.PILL_SLOTS; i++) {
+            this.pillAct[i] = i < lay.pills.length ? lay.pills[i].act : '';
+            if (i < lay.pills.length) {
+                put(this['p' + i], lay.pills[i]);
+            } else if (this['p' + i].on) {
+                this['p' + i].on = false;
+            }
         }
     }
 };

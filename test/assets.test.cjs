@@ -4,7 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const Core = require('./load-core.cjs')();
+const load = require('./load-core.cjs');
+const Core = load();
+const Ui = load('ui.js');
+const Strings = load('strings.js');
+const TM = load('textmap.js');
 
 const ROOT = path.join(__dirname, '..', 'entry', 'src', 'main', 'js', 'default');
 const COMMON = path.join(ROOT, 'common');
@@ -19,7 +23,11 @@ test('sayfadaki sabit yuva sayıları çekirdekle aynı', () => {
   assert.equal(count(/show="\{\{i\d+\.on\}\}"/g), Core.C.ITEM_SLOTS);
   assert.equal(count(/show="\{\{t\d+\.on\}\}"/g), Core.C.TREE_SLOTS);
   assert.equal(count(/show="\{\{m\d+\.on\}\}"/g), Core.C.MARK_SLOTS);
+  assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), Ui.UI_SLOTS);
+  assert.equal(count(/show="\{\{p\d+\.on\}\}"/g), Ui.PILL_SLOTS);
+  for (let k = 0; k < Ui.PILL_SLOTS; k++) assert.ok(HML.includes(`onclick="onP${k}"`));
   assert.ok(!/for="/.test(HML), 'sahnede for döngüsü kalmamalı');
+  assert.ok(!/<text/.test(HML), 'yazılar görsel olmalı (saat yalnız sistem yazı tipini gösterir)');
 });
 
 test('çekirdeğin istediği her görsel common/ içinde var', () => {
@@ -36,12 +44,47 @@ test('çekirdeğin istediği her görsel common/ içinde var', () => {
   srcs.forEach((s) => assert.ok(fs.existsSync(path.join(ROOT, s)), s));
 });
 
+test('her yazının iki dilde görseli ve ölçüsü var, ekran yerleşimleri yuvalara sığıyor', () => {
+  for (const lang of Strings.LANGS) {
+    for (const key of Object.keys(Strings.TEXT.tr)) {
+      assert.ok(Strings.TEXT[lang][key], `${lang}.${key} çevirisi yok`);
+      assert.ok(TM.lbl[lang][key], `${lang}.${key} görseli çizilmemiş (tools/text_assets.py)`);
+      assert.ok(fs.existsSync(path.join(COMMON, 't', `${lang}_${key}.png`)));
+      assert.ok(TM.lbl[lang][key][0] <= 340, `${lang}.${key} çok geniş`);
+    }
+  }
+  const big = { best: 999999, total: 99999, score: 999999, honey: 9999, runHoney: 999 };
+  for (const lang of Strings.LANGS) {
+    for (const screen of ['menu', 'play', 'pause', 'over', 'settings']) {
+      for (const hasRun of [false, true]) {
+        const st = Object.assign({ screen, lang, hasRun, canRevive: true, msg: 'bees', vib: 'soft', tip: screen === 'play' ? 'slide' : '' }, big);
+        const n = (function count() {
+          // yerleşim sınırda kesmeden önce kaç görsel üretiyor?
+          const L = Ui.layout(st); return L.sprites.length;
+        })();
+        assert.ok(n < Ui.UI_SLOTS, `${lang}/${screen}: ${n} görsel`);
+        Ui.layout(st).sprites.forEach((sp) => {
+          assert.ok(fs.existsSync(path.join(ROOT, sp.src)), sp.src);
+          // yuvarlak ekranın içinde kalsın
+          const corners = [[sp.x, sp.y], [sp.x + sp.w, sp.y], [sp.x, sp.y + sp.h], [sp.x + sp.w, sp.y + sp.h]];
+          corners.forEach(([x, y]) => assert.ok(Math.hypot(x - 233, y - 233) <= 233, `${lang}/${screen} ${sp.src} ekran dışında`));
+        });
+      }
+    }
+  }
+});
+
+function pngs(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? pngs(path.join(dir, e.name)) : (e.name.endsWith('.png') ? [path.join(dir, e.name)] : []));
+}
+
 test('paket boyutu bütçesi', () => {
   let total = 0;
   const big = [];
-  for (const f of fs.readdirSync(COMMON)) {
-    if (!f.endsWith('.png')) continue;
-    const n = fs.statSync(path.join(COMMON, f)).size;
+  for (const full of pngs(COMMON)) {
+    const f = path.relative(COMMON, full);
+    const n = fs.statSync(full).size;
     total += n;
     if (n > BUDGET_FILE) big.push(`${f} ${(n / 1024).toFixed(1)} KB`);
   }

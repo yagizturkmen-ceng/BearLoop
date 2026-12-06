@@ -14,7 +14,8 @@ function defaults() {
         runs: 0,             // biten koşu sayısı
         tut: 0,              // 1: ilk açılış öğreticisi bitti
         settings: {
-            vib: 'on'        // on | soft | off
+            vib: 'on',       // on | soft | off
+            lang: ''         // '' (saatin dili) | tr | en
         }
     };
 }
@@ -64,6 +65,9 @@ function sanitize(o) {
     }
     if (out.settings.vib !== 'on' && out.settings.vib !== 'soft' && out.settings.vib !== 'off') {
         out.settings.vib = 'on';
+    }
+    if (out.settings.lang !== 'tr' && out.settings.lang !== 'en') {
+        out.settings.lang = '';
     }
     return out;
 }

@@ -46,45 +46,54 @@
     <!-- tökezleyince peşine düşen arılar -->
     <image show="{{showBees}}" class="bees" src="{{beesSrc}}" style="left: {{beesX}}px; top: {{beesY}}px;"></image>
 
-    <!-- skor ve aktif güçler -->
-    <text class="score" if="{{isPlay}}">{{score}}</text>
-    <text class="honey" if="{{isPlay}}">Bal {{honey}}</text>
+    <!-- aktif güçler -->
     <image class="hud hud-shield" show="{{hasShield}}" src="/common/hud_shield.png"></image>
     <image class="hud hud-magnet" show="{{hasMagnet}}" src="/common/hud_magnet.png"></image>
     <image class="hud hud-x2" show="{{hasX2}}" src="/common/hud_x2.png"></image>
 
-    <!-- öğretici ipucu -->
-    <text class="tip" show="{{showTip}}">{{tipText}}</text>
-
     <!-- devam etmeden önce 3-2-1 -->
     <image class="count" show="{{showCount}}" src="{{countSrc}}"></image>
 
-    <!-- menü -->
-    <div class="panel" if="{{isMenu}}">
-        <image class="menu-bear" src="/common/bear_menu.png"></image>
-        <text class="title">BearLoop</text>
-        <text class="hint" if="{{noRun}}">Kaydır: şerit · Dokun: zıpla</text>
-        <text class="hint" if="{{noRun}}">Aşağı: kay · Uzun bas: dur</text>
-        <text class="revive" if="{{noRun}}" onclick="onTutorial">Nasıl oynanır?</text>
-        <text class="revive" if="{{hasRun}}" onclick="onContinue">Kaldığın yerden devam</text>
-        <text class="hint" if="{{hasRun}}">ya da yeni koşu için dokun</text>
-        <text class="best">Rekor {{best}} · Bal {{totalHoney}}</text>
-        <text class="start" if="{{noRun}}">Başlamak için dokun</text>
-    </div>
+    <!-- menü / oyun sonu / ayarlar ve duraklatma arka planları, öğretici ipucu zemini -->
+    <div class="panel" show="{{showPanel}}"></div>
+    <div class="panel small" show="{{showSmall}}"></div>
+    <div class="tip" show="{{showTip}}"></div>
 
-    <!-- duraklatma -->
-    <div class="panel small" if="{{isPause}}">
-        <text class="title">Duraklatıldı</text>
-        <text class="start">Dokun: 3-2-1, devam</text>
-    </div>
+    <!-- düğmeler (ne yaptıkları logic/ui.js yerleşiminden gelir) -->
+    <div class="pill" show="{{p0.on}}" onclick="onP0" style="left: {{p0.x}}px; top: {{p0.y}}px; width: {{p0.w}}px; height: {{p0.h}}px;"></div>
+    <div class="pill" show="{{p1.on}}" onclick="onP1" style="left: {{p1.x}}px; top: {{p1.y}}px; width: {{p1.w}}px; height: {{p1.h}}px;"></div>
+    <div class="pill" show="{{p2.on}}" onclick="onP2" style="left: {{p2.x}}px; top: {{p2.y}}px; width: {{p2.w}}px; height: {{p2.h}}px;"></div>
 
-    <!-- oyun sonu -->
-    <div class="panel" if="{{isOver}}">
-        <text class="title">{{message}}</text>
-        <text class="big">{{score}}</text>
-        <text class="hint">Bal +{{runHoney}} · Toplam {{totalHoney}}</text>
-        <text class="best">Rekor {{best}}</text>
-        <text class="revive" if="{{canRevive}}" onclick="onRevive">Devam et (30 bal)</text>
-        <text class="start">Tekrar için dokun</text>
-    </div>
+    <!-- yazılar, rakamlar ve menü görselleri: Fredoka ile önceden çizildi (common/t/), iki dil.
+         Yuva sayısı logic/ui.js içindeki UI_SLOTS ile aynı olmalı. -->
+    <image show="{{u0.on}}" src="{{u0.src}}" style="left: {{u0.x}}px; top: {{u0.y}}px; width: {{u0.w}}px; height: {{u0.h}}px;"></image>
+    <image show="{{u1.on}}" src="{{u1.src}}" style="left: {{u1.x}}px; top: {{u1.y}}px; width: {{u1.w}}px; height: {{u1.h}}px;"></image>
+    <image show="{{u2.on}}" src="{{u2.src}}" style="left: {{u2.x}}px; top: {{u2.y}}px; width: {{u2.w}}px; height: {{u2.h}}px;"></image>
+    <image show="{{u3.on}}" src="{{u3.src}}" style="left: {{u3.x}}px; top: {{u3.y}}px; width: {{u3.w}}px; height: {{u3.h}}px;"></image>
+    <image show="{{u4.on}}" src="{{u4.src}}" style="left: {{u4.x}}px; top: {{u4.y}}px; width: {{u4.w}}px; height: {{u4.h}}px;"></image>
+    <image show="{{u5.on}}" src="{{u5.src}}" style="left: {{u5.x}}px; top: {{u5.y}}px; width: {{u5.w}}px; height: {{u5.h}}px;"></image>
+    <image show="{{u6.on}}" src="{{u6.src}}" style="left: {{u6.x}}px; top: {{u6.y}}px; width: {{u6.w}}px; height: {{u6.h}}px;"></image>
+    <image show="{{u7.on}}" src="{{u7.src}}" style="left: {{u7.x}}px; top: {{u7.y}}px; width: {{u7.w}}px; height: {{u7.h}}px;"></image>
+    <image show="{{u8.on}}" src="{{u8.src}}" style="left: {{u8.x}}px; top: {{u8.y}}px; width: {{u8.w}}px; height: {{u8.h}}px;"></image>
+    <image show="{{u9.on}}" src="{{u9.src}}" style="left: {{u9.x}}px; top: {{u9.y}}px; width: {{u9.w}}px; height: {{u9.h}}px;"></image>
+    <image show="{{u10.on}}" src="{{u10.src}}" style="left: {{u10.x}}px; top: {{u10.y}}px; width: {{u10.w}}px; height: {{u10.h}}px;"></image>
+    <image show="{{u11.on}}" src="{{u11.src}}" style="left: {{u11.x}}px; top: {{u11.y}}px; width: {{u11.w}}px; height: {{u11.h}}px;"></image>
+    <image show="{{u12.on}}" src="{{u12.src}}" style="left: {{u12.x}}px; top: {{u12.y}}px; width: {{u12.w}}px; height: {{u12.h}}px;"></image>
+    <image show="{{u13.on}}" src="{{u13.src}}" style="left: {{u13.x}}px; top: {{u13.y}}px; width: {{u13.w}}px; height: {{u13.h}}px;"></image>
+    <image show="{{u14.on}}" src="{{u14.src}}" style="left: {{u14.x}}px; top: {{u14.y}}px; width: {{u14.w}}px; height: {{u14.h}}px;"></image>
+    <image show="{{u15.on}}" src="{{u15.src}}" style="left: {{u15.x}}px; top: {{u15.y}}px; width: {{u15.w}}px; height: {{u15.h}}px;"></image>
+    <image show="{{u16.on}}" src="{{u16.src}}" style="left: {{u16.x}}px; top: {{u16.y}}px; width: {{u16.w}}px; height: {{u16.h}}px;"></image>
+    <image show="{{u17.on}}" src="{{u17.src}}" style="left: {{u17.x}}px; top: {{u17.y}}px; width: {{u17.w}}px; height: {{u17.h}}px;"></image>
+    <image show="{{u18.on}}" src="{{u18.src}}" style="left: {{u18.x}}px; top: {{u18.y}}px; width: {{u18.w}}px; height: {{u18.h}}px;"></image>
+    <image show="{{u19.on}}" src="{{u19.src}}" style="left: {{u19.x}}px; top: {{u19.y}}px; width: {{u19.w}}px; height: {{u19.h}}px;"></image>
+    <image show="{{u20.on}}" src="{{u20.src}}" style="left: {{u20.x}}px; top: {{u20.y}}px; width: {{u20.w}}px; height: {{u20.h}}px;"></image>
+    <image show="{{u21.on}}" src="{{u21.src}}" style="left: {{u21.x}}px; top: {{u21.y}}px; width: {{u21.w}}px; height: {{u21.h}}px;"></image>
+    <image show="{{u22.on}}" src="{{u22.src}}" style="left: {{u22.x}}px; top: {{u22.y}}px; width: {{u22.w}}px; height: {{u22.h}}px;"></image>
+    <image show="{{u23.on}}" src="{{u23.src}}" style="left: {{u23.x}}px; top: {{u23.y}}px; width: {{u23.w}}px; height: {{u23.h}}px;"></image>
+    <image show="{{u24.on}}" src="{{u24.src}}" style="left: {{u24.x}}px; top: {{u24.y}}px; width: {{u24.w}}px; height: {{u24.h}}px;"></image>
+    <image show="{{u25.on}}" src="{{u25.src}}" style="left: {{u25.x}}px; top: {{u25.y}}px; width: {{u25.w}}px; height: {{u25.h}}px;"></image>
+    <image show="{{u26.on}}" src="{{u26.src}}" style="left: {{u26.x}}px; top: {{u26.y}}px; width: {{u26.w}}px; height: {{u26.h}}px;"></image>
+    <image show="{{u27.on}}" src="{{u27.src}}" style="left: {{u27.x}}px; top: {{u27.y}}px; width: {{u27.w}}px; height: {{u27.h}}px;"></image>
+    <image show="{{u28.on}}" src="{{u28.src}}" style="left: {{u28.x}}px; top: {{u28.y}}px; width: {{u28.w}}px; height: {{u28.h}}px;"></image>
+    <image show="{{u29.on}}" src="{{u29.src}}" style="left: {{u29.x}}px; top: {{u29.y}}px; width: {{u29.w}}px; height: {{u29.h}}px;"></image>
 </stack>
