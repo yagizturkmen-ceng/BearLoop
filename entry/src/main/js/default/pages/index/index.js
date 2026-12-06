@@ -55,6 +55,18 @@ function keepScreen(on) {
     }
 }
 
+// Saat, tek sayfalı uygulamada sağa kaydırınca uygulamayı kapatır. Oyunda sağa kaydırma
+// şerit değiştirdiği için bu yalnızca menüde açık kalır (koşu, duraklatma ve oyun sonunda kapalı).
+function swipeExit(on) {
+    try {
+        if (typeof app.setSwipeToDismiss === 'function') {
+            app.setSwipeToDismiss(!on);   // true: sağa kaydırınca çıkma
+        }
+    } catch (e) {
+        // desteklenmiyorsa onSwipe içindeki menü kontrolü yeter
+    }
+}
+
 function buzz() {
     try {
         vibrator.vibrate({ mode: 'short' });
@@ -146,10 +158,15 @@ export default {
         this.loadSaved();
         this.render();
     },
+    onShow: function () {
+        swipeExit(this.state === 'menu');
+    },
     onHide: function () {
         this.pause();
+        swipeExit(true);
     },
     onDestroy: function () {
+        swipeExit(true);
         this.cancelStart();
         this.saveRun();
         this.stopLoop();
@@ -307,6 +324,9 @@ export default {
 
     // ---------------- akış ----------------
     setState: function (st) {
+        if (st !== this.state) {
+            swipeExit(st === 'menu');
+        }
         this.state = st;
         this.isMenu = st === 'menu';
         this.isPlay = st === 'play';
