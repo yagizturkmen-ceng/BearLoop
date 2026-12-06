@@ -1,0 +1,121 @@
+.screen {
+    width: 466px;
+    height: 466px;
+    background-color: #0d1b12;
+}
+.sky {
+    left: 0px;
+    top: 0px;
+    width: 466px;
+    height: 120px;
+    background-color: #1d3557;
+}
+.treeline {
+    left: 0px;
+    top: 92px;
+    width: 466px;
+    height: 30px;
+    background-color: #1b4d2e;
+}
+.ground {
+    left: 0px;
+    top: 120px;
+    width: 466px;
+    height: 346px;
+    background-color: #2f5d34;
+}
+.mark {
+    background-color: #c9d6a3;
+}
+.obj {
+    background-color: #8d8f94;
+}
+.shadow {
+    top: 366px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: #1c3a20;
+}
+.bear {
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
+    background-color: #8b5a2b;
+}
+.ear {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background-color: #6b4220;
+}
+.snout {
+    width: 20px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #d9b38c;
+}
+.score {
+    left: 133px;
+    top: 30px;
+    width: 200px;
+    height: 50px;
+    font-size: 38px;
+    text-align: center;
+    color: #ffffff;
+}
+.honey {
+    left: 158px;
+    top: 76px;
+    width: 150px;
+    height: 30px;
+    font-size: 22px;
+    text-align: center;
+    color: #ffc21a;
+}
+.panel {
+    left: 63px;
+    top: 103px;
+    width: 340px;
+    height: 260px;
+    border-radius: 30px;
+    background-color: #000000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.85;
+}
+.title {
+    width: 320px;
+    height: 50px;
+    font-size: 34px;
+    text-align: center;
+    color: #ffc21a;
+}
+.big {
+    width: 320px;
+    height: 60px;
+    font-size: 48px;
+    text-align: center;
+    color: #ffffff;
+}
+.hint {
+    width: 320px;
+    height: 32px;
+    font-size: 22px;
+    text-align: center;
+    color: #cfd8dc;
+}
+.best {
+    width: 320px;
+    height: 36px;
+    font-size: 26px;
+    text-align: center;
+    color: #ffffff;
+}
+.start {
+    width: 320px;
+    height: 36px;
+    font-size: 22px;
+    text-align: center;
+    color: #8bc34a;
+}

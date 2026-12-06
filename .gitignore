@@ -1,0 +1,13 @@
+# DevEco Studio / hvigor çıktıları
+.idea/
+.hvigor/
+.preview/
+build/
+entry/build/
+oh_modules/
+node_modules/
+local.properties
+*.hap
+*.p12
+*.cer
+*.p7b

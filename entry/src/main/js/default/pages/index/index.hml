@@ -1,0 +1,43 @@
+<!-- Run Bear Run - ana sahne (466x466) -->
+<stack class="screen" onclick="onTap" onswipe="onSwipe">
+    <!-- gökyüzü ve orman şeridi -->
+    <div class="sky"></div>
+    <div class="treeline"></div>
+    <div class="ground"></div>
+
+    <!-- hareket eden yol çizgileri -->
+    <div for="{{marks}}" class="mark"
+         style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
+
+    <!-- engeller ve ballar -->
+    <div for="{{items}}" class="obj"
+         style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px; border-radius: {{$item.r}}px; background-color: {{$item.c}};"></div>
+
+    <!-- ayı yavrusu: gölge + gövde + kulaklar + burun -->
+    <div class="shadow" style="left: {{shadowX}}px; width: {{shadowW}}px;"></div>
+    <div class="ear" style="left: {{earLX}}px; top: {{earY}}px;"></div>
+    <div class="ear" style="left: {{earRX}}px; top: {{earY}}px;"></div>
+    <div class="bear" style="left: {{playerX}}px; top: {{playerY}}px;"></div>
+    <div class="snout" style="left: {{snoutX}}px; top: {{snoutY}}px;"></div>
+
+    <!-- skor -->
+    <text class="score" if="{{isPlay}}">{{score}}</text>
+    <text class="honey" if="{{isPlay}}">Bal {{honey}}</text>
+
+    <!-- menü -->
+    <div class="panel" if="{{isMenu}}">
+        <text class="title">Run Bear Run</text>
+        <text class="hint">Kaydır: şerit değiştir</text>
+        <text class="hint">Dokun / yukarı: zıpla</text>
+        <text class="best">Rekor {{best}}</text>
+        <text class="start">Başlamak için dokun</text>
+    </div>
+
+    <!-- oyun sonu -->
+    <div class="panel" if="{{isOver}}">
+        <text class="title">{{message}}</text>
+        <text class="big">{{score}}</text>
+        <text class="best">Rekor {{best}}</text>
+        <text class="start">Tekrar için dokun</text>
+    </div>
+</stack>
