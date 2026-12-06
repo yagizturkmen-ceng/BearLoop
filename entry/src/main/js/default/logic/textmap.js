@@ -14,6 +14,7 @@ export default {
     "7": 56,
     "8": 58,
     "9": 56,
+    "dot": 32,
     "pct": 76,
     "plus": 55,
     "slash": 54
@@ -32,6 +33,7 @@ export default {
     "7": 13,
     "8": 13,
     "9": 12,
+    "dot": 6,
     "pct": 17,
     "plus": 12,
     "slash": 11
@@ -50,6 +52,7 @@ export default {
     "7": 14,
     "8": 14,
     "9": 14,
+    "dot": 7,
     "pct": 19,
     "plus": 13,
     "slash": 13
@@ -68,6 +71,7 @@ export default {
     "7": 27,
     "8": 27,
     "9": 26,
+    "dot": 15,
     "pct": 35,
     "plus": 25,
     "slash": 25
@@ -86,6 +90,7 @@ export default {
     "7": 18,
     "8": 18,
     "9": 18,
+    "dot": 11,
     "pct": 23,
     "plus": 17,
     "slash": 17
@@ -104,6 +109,7 @@ export default {
     "7": 11,
     "8": 11,
     "9": 11,
+    "dot": 6,
     "pct": 15,
     "plus": 10,
     "slash": 10
@@ -122,6 +128,7 @@ export default {
     "7": 15,
     "8": 15,
     "9": 14,
+    "dot": 7,
     "pct": 20,
     "plus": 13,
     "slash": 13
@@ -140,6 +147,7 @@ export default {
     "7": 14,
     "8": 14,
     "9": 13,
+    "dot": 7,
     "pct": 19,
     "plus": 13,
     "slash": 12
@@ -204,9 +212,21 @@ export default {
     243,
     53
    ],
+   "amoled_off": [
+    210,
+    31
+   ],
+   "amoled_on": [
+    203,
+    31
+   ],
    "back": [
     63,
     37
+   ],
+   "bal_done": [
+    180,
+    39
    ],
    "best": [
     46,
@@ -216,9 +236,29 @@ export default {
     106,
     28
    ],
+   "boost_dash": [
+    116,
+    31
+   ],
+   "boost_none": [
+    234,
+    37
+   ],
+   "boost_shield": [
+    179,
+    31
+   ],
+   "boost_title": [
+    102,
+    53
+   ],
    "buy": [
     50,
     37
+   ],
+   "chal_btn": [
+    136,
+    31
    ],
    "close": [
     166,
@@ -288,8 +328,32 @@ export default {
     159,
     31
    ],
+   "ev_bees": [
+    171,
+    28
+   ],
+   "ev_honey": [
+    191,
+    28
+   ],
+   "ev_night": [
+    183,
+    28
+   ],
+   "ev_winter": [
+    194,
+    28
+   ],
+   "gold_got": [
+    217,
+    39
+   ],
    "hint1": [
     187,
+    28
+   ],
+   "hive_got": [
+    117,
     28
    ],
    "how": [
@@ -304,9 +368,17 @@ export default {
     194,
     31
    ],
+   "level": [
+    56,
+    27
+   ],
    "logo": [
     265,
     83
+   ],
+   "lvl_up": [
+    115,
+    39
    ],
    "m_close": [
     111,
@@ -336,12 +408,24 @@ export default {
     231,
     39
    ],
+   "more_btn": [
+    151,
+    31
+   ],
+   "more_title": [
+    235,
+    53
+   ],
    "msg_bees": [
     300,
     53
    ],
    "msg_best": [
     169,
+    53
+   ],
+   "msg_finish": [
+    221,
     53
    ],
    "msg_hit": [
@@ -415,6 +499,14 @@ export default {
    "pw_x2": [
     77,
     25
+   ],
+   "recs_btn": [
+    73,
+    25
+   ],
+   "recs_title": [
+    140,
+    53
    ],
    "resume_btn": [
     101,
@@ -560,6 +652,10 @@ export default {
     89,
     39
    ],
+   "time_left": [
+    60,
+    32
+   ],
    "tip_hold": [
     136,
     33
@@ -599,6 +695,18 @@ export default {
    "worn": [
     93,
     31
+   ],
+   "wrist_off": [
+    166,
+    31
+   ],
+   "wrist_on": [
+    159,
+    31
+   ],
+   "xp": [
+    29,
+    28
    ]
   },
   "tr": {
@@ -658,9 +766,21 @@ export default {
     186,
     53
    ],
+   "amoled_off": [
+    232,
+    31
+   ],
+   "amoled_on": [
+    215,
+    31
+   ],
    "back": [
     57,
     37
+   ],
+   "bal_done": [
+    201,
+    39
    ],
    "best": [
     58,
@@ -670,9 +790,29 @@ export default {
     110,
     28
    ],
+   "boost_dash": [
+    144,
+    31
+   ],
+   "boost_none": [
+    192,
+    37
+   ],
+   "boost_shield": [
+    154,
+    31
+   ],
+   "boost_title": [
+    140,
+    53
+   ],
    "buy": [
     32,
     37
+   ],
+   "chal_btn": [
+    152,
+    31
    ],
    "close": [
     133,
@@ -742,8 +882,32 @@ export default {
     171,
     31
    ],
+   "ev_bees": [
+    166,
+    28
+   ],
+   "ev_honey": [
+    170,
+    28
+   ],
+   "ev_night": [
+    184,
+    28
+   ],
+   "ev_winter": [
+    165,
+    28
+   ],
+   "gold_got": [
+    196,
+    39
+   ],
    "hint1": [
     212,
+    28
+   ],
+   "hive_got": [
+    86,
     28
    ],
    "how": [
@@ -758,9 +922,17 @@ export default {
     117,
     31
    ],
+   "level": [
+    65,
+    27
+   ],
    "logo": [
     265,
     83
+   ],
+   "lvl_up": [
+    184,
+    39
    ],
    "m_close": [
     116,
@@ -790,12 +962,24 @@ export default {
     270,
     39
    ],
+   "more_btn": [
+    145,
+    31
+   ],
+   "more_title": [
+    226,
+    53
+   ],
    "msg_bees": [
     262,
     53
    ],
    "msg_best": [
     187,
+    53
+   ],
+   "msg_finish": [
+    205,
     53
    ],
    "msg_hit": [
@@ -869,6 +1053,14 @@ export default {
    "pw_x2": [
     69,
     25
+   ],
+   "recs_btn": [
+    77,
+    25
+   ],
+   "recs_title": [
+    151,
+    53
    ],
    "resume_btn": [
     91,
@@ -1014,6 +1206,10 @@ export default {
     39,
     39
    ],
+   "time_left": [
+    80,
+    32
+   ],
    "tip_hold": [
     220,
     33
@@ -1053,6 +1249,18 @@ export default {
    "worn": [
     57,
     31
+   ],
+   "wrist_off": [
+    205,
+    31
+   ],
+   "wrist_on": [
+    188,
+    31
+   ],
+   "xp": [
+    29,
+    28
    ]
   }
  }

@@ -19,6 +19,7 @@ import Power from '../../logic/power.js';
 import Progress from '../../logic/progress.js';
 import Perf from '../../logic/perf.js';
 import Steps from '../../logic/steps.js';
+import Meta from '../../logic/meta.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -54,6 +55,8 @@ function writeText(uri, text) {
 
 var WRIST_Z = 4;             // ekran yukarı bakmıyorsa (|z| < 4 m/s²) bilek inmiş sayılır
 var WRIST_SAMPLES = 3;       // 'normal' aralıkta ~0.6 sn üst üste
+var FLICK_G = 17;            // bilekle zıplama: ivme büyüklüğü bunu aşınca (yerçekimi ~9.8)
+var FLICK_GAP = 450;         // iki bilek zıplaması arası en az ms
 
 // Koşu sırasında ekran kararmasın; menüde ve duraklatmada normale dön
 function keepScreen(on) {
@@ -211,6 +214,9 @@ export default {
         this.perf = Perf.create(FRAME_MS);
         this.perfLow = false;
         this.stepHoney = 0;
+        this.hiveHoney = 0;
+        this.lvlUp = 0;
+        this.overBest = undefined;
         this.game = Core.newGame();
         this.loadSaved();
         if (this.save && this.game.score === 0) {
@@ -220,6 +226,9 @@ export default {
     },
     onShow: function () {
         swipeExit(this.state === 'menu');
+        if (this.save) {
+            Meta.hiveStart(this.save, Date.now());
+        }
         this.readSteps();
     },
     onHide: function () {
@@ -381,8 +390,39 @@ export default {
             this.onContinue();
         } else if (act === 'start' || act === 'newrun' || act === 'retry') {
             if (this.state === 'menu' || this.state === 'over') {
-                this.startGame();
+                if (this.totalHoney >= Meta.BOOSTS.shield && this.save.tut) {
+                    this.setState('boost');      // koşudan önce takviye seçimi
+                } else {
+                    this.startGame();
+                }
             }
+        } else if (act.indexOf('boost_') === 0) {
+            var kind = act.substring(6);
+            this.save.honey = this.totalHoney;
+            if (kind !== 'none' && !Meta.buyBoost(this.save, kind)) {
+                buzz(this.vibMode(), 'over');
+                return;
+            }
+            this.totalHoney = this.save.honey;
+            this.startGame(kind === 'none' ? '' : kind);
+        } else if (act === 'chal') {
+            this.startGame('', true);
+        } else if (act === 'hive') {
+            this.save.honey = this.totalHoney;
+            var hv = Meta.collectHive(this.save, Date.now());
+            this.totalHoney = this.save.honey;
+            this.hiveHoney += hv;
+            if (hv > 0) {
+                buzz(this.vibMode(), 'go');
+                this.saveAll();
+            }
+            this.renderUi();
+        } else if (act === 'recs' || act === 'more') {
+            this.setState(act);
+        } else if (act === 'wrist' || act === 'amoled') {
+            this.save.settings[act] = !this.save.settings[act];
+            this.saveAll();
+            this.renderUi();
         } else if (act === 'tasks' || act === 'shop') {
             if (act === 'shop') {
                 this.shopIdx = this.shopIndexOf(this.save.outfit);
@@ -516,15 +556,27 @@ export default {
         }
         this.state = st;
         this.showPanel = st === 'menu' || st === 'over' || st === 'settings' || st === 'tasks' || st === 'shop' ||
-            st === 'stats' || st === 'ach';
+            st === 'stats' || st === 'ach' || st === 'boost' || st === 'recs' || st === 'more';
         this.showSmall = st === 'pause';
         this.renderUi();
     },
-    startGame: function () {
+    startGame: function (boost, challenge) {
         this.stepHoney = 0;      // menüdeki "adımlarından +N" yazısı bir kez görünür
+        this.hiveHoney = 0;
+        this.lvlUp = 0;
         this.clearRun();
-        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus,
-            theme: this.save.settings.theme });
+        var day = Tasks.dayKey(new Date());
+        var ev = Meta.eventOf(day);
+        var theme = this.save.settings.theme;
+        if (ev === 'night') {
+            theme = 'c';         // gece haftası: koşu geceden başlar
+        } else if (ev === 'winter') {
+            theme = 'd';
+        }
+        this.game = Core.newGame({ tutorial: !this.save.tut && !challenge, outfit: this.save.outfit, easy: this.save.settings.easy && !challenge,
+            up: this.save.up, bonus: challenge ? 0 : this.save.bonus, theme: challenge ? 'a' : theme, event: challenge ? '' : ev,
+            boost: boost || '', challenge: !!challenge, amoled: this.save.settings.amoled,
+            seed: challenge ? Meta.challengeSeed(day) : 0 });
         this.message = '';
         this.play();
     },
@@ -556,13 +608,23 @@ export default {
     startWrist: function () {
         var self = this;
         this.lowSamples = 0;
+        this.lastFlick = 0;
+        var flick = this.save && this.save.settings.wrist;
         try {
             sensor.subscribeAccelerometer({
-                interval: 'normal',
+                interval: flick ? 'game' : 'normal',   // bilekle zıplama hızlı örnek ister
                 success: function (d) {
+                    if (flick && self.state === 'play') {
+                        var g2 = d.x * d.x + d.y * d.y + d.z * d.z;
+                        var now = Date.now();
+                        if (g2 > FLICK_G * FLICK_G && now - self.lastFlick > FLICK_GAP) {
+                            self.lastFlick = now;
+                            self.send('jump');
+                        }
+                    }
                     if (Math.abs(d.z) < WRIST_Z) {
                         self.lowSamples++;
-                        if (self.lowSamples >= WRIST_SAMPLES) {
+                        if (self.lowSamples >= (flick ? WRIST_SAMPLES * 10 : WRIST_SAMPLES)) {
                             self.pause();
                         }
                     } else {
@@ -689,15 +751,29 @@ export default {
         keepScreen(false);
         this.clearRun();
         var g = this.game;
-        buzz(this.vibMode(), g.score > this.best ? 'best' : 'over');
+        var day = Tasks.dayKey(new Date());
         this.runHoney = g.honey;
         this.totalHoney += g.honey;
         g.honey = 0;
-        if (g.score > this.best) {
-            this.best = g.score;
-            this.message = 'best';
+        this.overBest = undefined;
+        if (g.chal) {
+            // günlük parkur: rekor ve rekor listesi ayrı; günün en iyisi tutulur
+            var better = Meta.addChallenge(this.save, day, g.score);
+            this.overBest = this.save.chal.best;
+            this.message = g.overReason === 'finish' ? 'finish' : (g.overReason === 'bees' ? 'bees' : 'hit');
+            buzz(this.vibMode(), better ? 'best' : 'over');
         } else {
-            this.message = g.overReason === 'bees' ? 'bees' : 'hit';
+            buzz(this.vibMode(), g.score > this.best ? 'best' : 'over');
+            Meta.addRecord(this.save, g.score, day);
+            if (g.score > this.best) {
+                this.best = g.score;
+                this.message = 'best';
+            } else {
+                this.message = g.overReason === 'bees' ? 'bees' : 'hit';
+            }
+        }
+        if (g.gold) {
+            this.save.gold++;
         }
         this.save.runs = (this.save.runs || 0) + 1;
         // günlük görevler: bu koşunun sayaçları (görev ödülü toplam bala eklenir)
@@ -716,8 +792,13 @@ export default {
         Progress.addRun(this.save, { score: g.score, honey: this.runHoney, jumps: g.nJump, slides: g.nSlide,
             close: g.nClose, powers: g.nPower });
         this.checkAch();
+        var up = Meta.addXp(this.save, Meta.runXp(g.score, this.runHoney));
+        this.totalHoney = this.save.honey;
+        if (up.levels > 0) {
+            this.lvlUp = up.levels;
+        }
         this.saveAll();
-        this.canRevive = !g.revived && this.totalHoney >= Core.C.REVIVE_COST;
+        this.canRevive = !g.revived && !g.chal && this.totalHoney >= Core.C.REVIVE_COST;
         this.setState('over');
         this.render();
     },
@@ -881,8 +962,10 @@ export default {
         if (this.state === 'shop' && this.save) {
             this.previewTheme(this.save.settings.theme);
         }
-        if (this.state === 'ach') {
+        if (this.state === 'ach' || this.state === 'recs') {
             this.setState('stats');
+        } else if (this.state === 'more') {
+            this.setState('settings');
         } else if (this.state === 'stats') {
             this.setState('settings');
         } else if (this.state !== 'play' && this.state !== 'pause' && this.state !== 'over') {
@@ -910,6 +993,16 @@ export default {
             mini: h.mini,
             bonus: this.save ? this.save.bonus : 0,
             stepHoney: this.stepHoney,
+            hiveHoney: this.hiveHoney,
+            lvlUp: this.lvlUp,
+            level: this.save ? Meta.levelInfo(this.save.xp).level : 1,
+            hive: this.save && this.state === 'menu' ? Meta.hiveAmount(this.save, Date.now()) : 0,
+            note: h.note,
+            ltr: h.ltr,
+            left: h.left === undefined ? -1 : h.left,
+            overBest: this.overBest,
+            wrist: this.save ? !!this.save.settings.wrist : false,
+            amoled: this.save ? !!this.save.settings.amoled : false,
             easy: this.save ? this.save.settings.easy : false,
             outfit: this.save ? this.save.outfit : 'classic',
             achNew: this.save ? this.save.achNew : 0
@@ -936,6 +1029,20 @@ export default {
                 extra = JSON.stringify(st.shop);
             }
         }
+        if (this.save && this.state === 'tasks') {
+            var dk = Tasks.dayKey(new Date());
+            st.event = Meta.eventOf(dk);
+            st.chalBest = this.save.chal && this.save.chal.day === dk ? this.save.chal.best : 0;
+            extra += st.event + st.chalBest;
+        }
+        if (this.save && this.state === 'recs') {
+            st.recs = this.save.recs;
+            st.lv = Meta.levelInfo(this.save.xp);
+            extra = JSON.stringify(st.recs) + this.save.xp;
+        }
+        if (this.save && this.state === 'more') {
+            extra = '' + st.wrist + st.amoled;
+        }
         if (this.save && this.state === 'stats') {
             var sv = this.save.stats;
             st.stats = { runs: this.save.runs, best: this.best, score: sv.score, honey: sv.honey, jumps: sv.jumps,
@@ -952,7 +1059,7 @@ export default {
         }
         var i;
         var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
-            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0) + '|' + this.stepHoney;
+            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0) + '|' + this.stepHoney + '|' + st.hive + st.hiveHoney + st.lvlUp + '|' + h.note + h.ltr + h.left + '|' + this.overBest;
         if (sig === this.uiSig) {
             return;          // yalnızca değişince yeniden yerleştir
         }

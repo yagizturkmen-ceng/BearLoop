@@ -65,3 +65,21 @@ if all(os.path.exists(p) for p in frames):
         for i, s in enumerate(BUCKETS):
             w = max(4, round(BEE_W * s)); h = max(4, round(h1 * s))
             im.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, 'bee_%d_%d.png' % (f, i)), optimize=True)
+
+# B-A-L harfleri (kahve kontur eklenir, yolda seçilsin) ve nadir altın petek: kare kutu, 9 boyut
+from PIL import ImageFilter
+def outlined(im, px, rgb=(92, 48, 10)):
+    a = im.getchannel('A').filter(ImageFilter.MaxFilter(px * 2 + 1))
+    base = Image.new('RGBA', im.size, rgb + (0,)); base.putalpha(a)
+    base.alpha_composite(im); return base
+for name, box, line in (('ltr_b', 50, True), ('ltr_a', 50, True), ('ltr_l', 50, True), ('gold', 56, False)):
+    path = os.path.join(SRC, name + '.png')
+    if not os.path.exists(path):
+        continue
+    im = Image.open(path).convert('RGBA'); im = im.crop(im.getbbox())
+    pad = Image.new('RGBA', (im.width + 40, im.height + 40)); pad.alpha_composite(im, (20, 20))
+    im = outlined(pad, 9) if line else pad
+    im = im.crop(im.getbbox())
+    for i, s in enumerate(BUCKETS):
+        n = max(4, round(box * s))
+        fit_box(im, n, n).save(os.path.join(OUT, '%s_%d.png' % (name, i)))

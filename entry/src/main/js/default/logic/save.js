@@ -19,6 +19,11 @@ function defaults() {
         stats: { score: 0, honey: 0, jumps: 0, slides: 0, close: 0, powers: 0, bestHoney: 0 },
         ach: [],             // açılan başarımlar
         achNew: 0,           // henüz görülmemiş başarım sayısı (menüde rozet)
+        xp: 0,               // toplam deneyim (logic/meta.js)
+        recs: [],            // en iyi 5 koşu { s: puan, d: gün }
+        hive: 0,             // kovanın son boşaltıldığı an (ms)
+        chal: null,          // günlük meydan okuma { day, best, tries }
+        gold: 0,             // bulunan nadir altın petek
         steps: null,         // adım → bal durumu (logic/steps.js)
         bonus: 0,            // kalıcı puan çarpanı seviyesi (0..10): 3 günlük görevin hepsi bitince +1
         up: { shield: 0, magnet: 0, x2: 0 },   // güç yükseltme seviyeleri (0..5)
@@ -27,7 +32,9 @@ function defaults() {
             vib: 'on',       // on | soft | off
             lang: '',        // '' (saatin dili) | tr | en
             easy: false,     // kolay mod
-            theme: 'a'       // başlangıç sahnesi: a sabah, b sonbahar, c gece, d kış
+            theme: 'a',      // başlangıç sahnesi: a sabah, b sonbahar, c gece, d kış
+            wrist: false,    // bilekle zıpla
+            amoled: false    // gece sahnesi siyah gökyüzüyle
         }
     };
 }
@@ -84,6 +91,17 @@ function sanitize(o) {
     }
     out.achNew = Math.min(toInt(o.achNew), out.ach.length);
     out.bonus = Math.min(10, toInt(o.bonus));
+    out.xp = toInt(o.xp);
+    out.gold = toInt(o.gold);
+    out.hive = toInt(o.hive);
+    var recs = Object.prototype.toString.call(o.recs) === '[object Array]' ? o.recs : [];
+    out.recs = [];
+    for (i = 0; i < recs.length && out.recs.length < 5; i++) {
+        if (recs[i] && typeof recs[i].s === 'number' && recs[i].s > 0) {
+            out.recs.push({ s: toInt(recs[i].s), d: toInt(recs[i].d) });
+        }
+    }
+    out.chal = o.chal && typeof o.chal === 'object' ? { day: toInt(o.chal.day), best: toInt(o.chal.best), tries: toInt(o.chal.tries) } : null;
     var up = o.up && typeof o.up === 'object' ? o.up : {};
     out.up = {};
     for (k in d.up) {
@@ -106,6 +124,8 @@ function sanitize(o) {
         out.settings.vib = 'on';
     }
     out.settings.easy = out.settings.easy === true;
+    out.settings.wrist = out.settings.wrist === true;
+    out.settings.amoled = out.settings.amoled === true;
     if (['a', 'b', 'c', 'd'].indexOf(out.settings.theme) < 0) {
         out.settings.theme = 'a';
     }

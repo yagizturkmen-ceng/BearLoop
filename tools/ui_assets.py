@@ -92,6 +92,27 @@ def main():
     # güç seviyesi noktaları
     save_small(lambda d, S: d.ellipse([S, S, 11 * S, 11 * S], fill=(150, 75, 10, 255), outline=BROWN, width=2 * S), 12, 12, 'lv_on')
     save_small(lambda d, S: d.ellipse([S, S, 11 * S, 11 * S], fill=(255, 245, 225, 255), outline=BROWN, width=2 * S), 12, 12, 'lv_off')
+    # kovan (saman kovan, petek kapılı) ve "ileriden başla" simgesi
+    def hive(d, S):
+        for k, (y0, y1, w) in enumerate(((8, 16, 22), (15, 24, 34), (23, 33, 42), (32, 42, 44), (41, 49, 40))):
+            d.rounded_rectangle([(26 - w / 2) * S, y0 * S, (26 + w / 2) * S, y1 * S], 4 * S,
+                                fill=(240, 170, 40, 255) if k % 2 == 0 else (225, 150, 30, 255), outline=BROWN, width=2 * S)
+        d.ellipse([20 * S, 34 * S, 32 * S, 46 * S], fill=(60, 30, 5, 255))
+        d.regular_polygon((40 * S, 12 * S, 6 * S), 6, fill=(255, 210, 60, 255), outline=BROWN)
+    save_small(hive, 52, 52, 'hive')
+    def dash(d, S):
+        d.ellipse([S, S, 42 * S, 42 * S], fill=(255, 214, 90, 255), outline=BROWN, width=2 * S)
+        for x0 in (9, 19):
+            d.polygon([(x0 * S, 11 * S), ((x0 + 12) * S, 21.5 * S), (x0 * S, 32 * S), ((x0 + 5) * S, 21.5 * S)], fill=(200, 80, 10, 255))
+    save_small(dash, 43, 43, 'dash')
+    # B-A-L göstergesinde henüz toplanmamış harfler (soluk)
+    common = os.path.join(OUT, '..')
+    for c in 'bal':
+        p = os.path.join(common, 'ltr_%s_3.png' % c)
+        if os.path.exists(p):
+            im = Image.open(p).convert('RGBA')
+            g = im.convert('LA').convert('RGBA'); g.putalpha(im.getchannel('A').point(lambda a: a * 45 // 100))
+            g.save(os.path.join(OUT, 'ltr_%s_d.png' % c))
     # görev ilerleme çubuğu: 11 basamak (bar_0 .. bar_10)
     for k in range(11):
         def bar(d, S, k=k):

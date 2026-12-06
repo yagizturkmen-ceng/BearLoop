@@ -28,6 +28,16 @@ var C = {
     BEE_REACT: 12,            // son şerit değişiminden çarpışmaya en az kare
     BEE_PAUSE: 10,            // iki şerit değişimi arası bekleme (kare)
     BEE_LIFT: 64,             // yerden yükseklik (tam ölçekte px): altından kayılır
+    CHAL_FRAMES: 1500,        // günlük meydan okuma: 60 sn'lik sabit parkur
+    LTR_FROM: 200,            // B-A-L harfleri bu kareden sonra
+    LTR_CHANCE: 0.08,
+    LTR_HONEY: 30,
+    LTR_SCORE: 100,
+    GOLD_FROM: 900,           // nadir altın petek (koşu başına en çok bir)
+    GOLD_CHANCE: 0.012,
+    GOLD_HONEY: 50,
+    DASH_SCORE: 300,          // başlangıç takviyesi: ileriden başla
+    DASH_FRAME: 600,
     MINI_AT: 75,              // koşunun 3. saniyesinde mini görev gelir
     MINI_SHOW: 125,           // ilk gösterim (5 sn)
     MINI_SHOW_STEP: 50,       // ilerleyince 2 sn
@@ -92,7 +102,9 @@ var SIZES = {
     honey: [54, 65],
     tree: [120, 200],
     pu: [48, 48],
-    bee: [80, 55]
+    bee: [80, 55],
+    ltr: [50, 50],
+    gold: [56, 56]
 };
 
 // ---------------- yardımcılar ----------------
@@ -161,7 +173,19 @@ function themeIndex(t) {
 }
 
 function newGame(opts) {
-    opts = opts || {};
+    var s = makeGame(opts || {});
+    if (opts && opts.boost === 'shield') {
+        s.shieldT = powerFrames(s.up.shield);
+    } else if (opts && opts.boost === 'dash') {
+        s.score = C.DASH_SCORE;
+        s.frame = C.DASH_FRAME;
+        s.shieldT = C.REVIVE_SHIELD;
+        s.speed = C.START_SPEED + (C.MAX_SPEED - C.START_SPEED) * level(s);
+    }
+    return s;
+}
+
+function makeGame(opts) {
     var seed = (opts.seed >>> 0) || ((Math.floor(Math.random() * 4294967295) >>> 0) || 1);
     return {
         bonus: Math.max(0, Math.min(10, Math.floor(Number(opts.bonus) || 0))),   // kalıcı puan çarpanı: +%10/seviye
@@ -200,6 +224,15 @@ function newGame(opts) {
         nextId: 1,           // her nesneye kalıcı numara: ekranda aynı yuvada kalsın
         markZ: [0.0, 0.25, 0.5, 0.75],
         treeZ: [0.05, 0.38, 0.71],
+        event: opts.event || '',          // haftalık etkinlik (logic/meta.js)
+        chal: !!opts.challenge,
+        amoled: !!opts.amoled,            // gece sahnesi siyah gökyüzüyle (AMOLED pil dostu)           // günlük meydan okuma: sabit uzunluk
+        ltr: 0,              // toplanan B-A-L harfi
+        ltrOn: false,        // yolda bekleyen harf var mı
+        gold: 0,             // bu koşuda altın petek bulundu mu
+        goldOn: false,
+        note: '',            // HUD'da kısa yazı: bal | gold
+        noteT: 0,       // altın petek bu koşuda çıktı mı (en çok bir kez)
         theme: themeIndex(opts.theme),   // başlangıç sahnesi (Dükkân > Tema)
         biome: C.BIOMES[themeIndex(opts.theme)],
         over: false,
@@ -336,7 +369,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose', 'up', 'bonus', 'scoreAcc', 'mini', 'miniShow', 'miniSeed', 'theme'];
+    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose', 'up', 'bonus', 'scoreAcc', 'mini', 'miniShow', 'miniSeed', 'theme', 'event', 'chal', 'ltr', 'ltrOn', 'gold', 'goldOn', 'note', 'noteT', 'amoled'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -440,6 +473,25 @@ function step(s) {
                 s.honey++;
                 addScore(s, 10 * mult);
                 ev.push('honey');
+            } else if (o.type === 'ltr' && o.lane === s.lane) {
+                o.done = true;
+                s.ltrOn = false;
+                s.ltr++;
+                ev.push('ltr');
+                if (s.ltr === 3) {
+                    s.honey += C.LTR_HONEY;
+                    addScore(s, C.LTR_SCORE);
+                    ev.push('bal');
+                    s.note = 'bal';
+                    s.noteT = C.CLOSE_SHOW * 2;
+                }
+            } else if (o.type === 'gold' && o.lane === s.lane) {
+                o.done = true;
+                s.gold = 1;
+                s.honey += C.GOLD_HONEY;
+                ev.push('gold');
+                s.note = 'gold';
+                s.noteT = C.CLOSE_SHOW * 2;
             } else if (o.type === 'pu' && o.lane === s.lane) {
                 o.done = true;
                 activate(s, o.kind);
@@ -470,17 +522,26 @@ function step(s) {
         }
         if (o.z < 1.15) {
             keep.push(o);
+        } else if (o.type === 'ltr' && !o.done) {
+            s.ltrOn = false;     // kaçırılan harf sonra yeniden gelir
         }
     }
     s.objs = keep;
     if (s.closeT > 0) {
         s.closeT--;
     }
+    if (s.noteT > 0) {
+        s.noteT--;
+    }
 
     if (s.frame % 5 === 0) {
         addScore(s, mult);
     }
     stepMini(s, ev);
+    if (s.chal && s.frame >= C.CHAL_FRAMES) {
+        end(s, 'finish', ev);
+        return ev;
+    }
 
     // dünya hareketi
     for (var m = 0; m < s.markZ.length; m++) {
@@ -757,7 +818,8 @@ function spawn(s) {
     }
     var pBig = s.frame > 120 ? 0.07 + 0.09 * k : 0;     // kütük ve dal ayrı ayrı
     var bigOk = s.frame - s.lastBig >= C.BIG_GAP;
-    if (s.frame > C.BEE_FROM && bigOk && !breather(s) && rnd(s) < C.BEE_CHANCE) {
+    var bees = s.event === 'bees';
+    if (s.frame > (bees ? 150 : C.BEE_FROM) && bigOk && !breather(s) && rnd(s) < C.BEE_CHANCE * (bees ? 2.5 : 1)) {
         // arı: önündeki ve arkasındaki engelden biraz uzak doğar
         add(s, { type: 'bee', lane: lane, x: lane, wait: C.BEE_PAUSE, z: -0.12, done: false });
         s.lastBig = s.frame;
@@ -787,8 +849,18 @@ function spawn(s) {
         }
         return;
     }
+    if (s.frame > C.GOLD_FROM && !s.gold && !s.goldOn && rnd(s) < C.GOLD_CHANCE) {
+        add(s, { type: 'gold', lane: lane, z: 0, done: false });
+        s.goldOn = true;
+        return;
+    }
+    if (s.frame > C.LTR_FROM && s.ltr < 3 && !s.ltrOn && rnd(s) < C.LTR_CHANCE) {
+        add(s, { type: 'ltr', ch: s.ltr, lane: lane, z: 0, done: false });
+        s.ltrOn = true;
+        return;
+    }
     if (r < 0.95) {
-        for (var k = 0; k < 5; k++) {
+        for (var k = 0; k < (s.event === 'honey' ? 7 : 5); k++) {
             add(s, { type: 'honey', lane: lane, z: -k * 0.07, done: false });
         }
         return;
@@ -838,6 +910,10 @@ function view(s) {
             sp = sprite(o.type, o.type, C.CX, yAt(z), sc);
         } else if (o.type === 'pu') {
             sp = sprite('pu_' + o.kind, 'pu', laneX(o.lane, z), yAt(z) - 6 * sc, sc);
+        } else if (o.type === 'ltr') {
+            sp = sprite('ltr_' + 'bal'.charAt(o.ch), 'ltr', laneX(o.lane, z), yAt(z) - 6 * sc, sc);
+        } else if (o.type === 'gold') {
+            sp = sprite('gold', 'gold', laneX(o.lane, z), yAt(z) - 6 * sc, sc);
         } else if (o.type === 'bee') {
             sp = sprite('bee_' + (Math.floor(s.frame / 2) % 2), 'bee', laneX(o.x, z), yAt(z) - C.BEE_LIFT * sc, sc);
         } else {
@@ -883,7 +959,7 @@ function view(s) {
     }
 
     return {
-        bg: '/common/bg_' + s.biome + '.png',
+        bg: '/common/bg_' + (s.amoled && s.biome === 'c' ? 'k' : s.biome) + '.png',
         bear: {
             src: Outfits.dir(s.outfit) + 'bear_' + key + '.png',
             x: Math.round(s.px - bw / 2),
@@ -910,6 +986,9 @@ function view(s) {
             count: s.count > 0 ? Math.ceil(s.count / C.COUNT_FRAMES) : 0,
             tip: tipOf(s),
             close: s.closeT > 0,
+            ltr: s.ltr,
+            note: s.noteT > 0 ? s.note : '',
+            left: s.chal ? Math.max(0, Math.ceil((C.CHAL_FRAMES - s.frame) / 25)) : -1,
             mini: s.mini && s.miniShow > 0 ? { id: MINI[s.mini.i].id, prog: s.mini.prog, goal: MINI[s.mini.i].goal, done: s.mini.done } : null
         }
     };

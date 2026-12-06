@@ -128,6 +128,22 @@
     <image show="{{u61.on}}" src="{{u61.src}}" style="left: {{u61.x}}px; top: {{u61.y}}px; width: {{u61.w}}px; height: {{u61.h}}px;"></image>
     <image show="{{u62.on}}" src="{{u62.src}}" style="left: {{u62.x}}px; top: {{u62.y}}px; width: {{u62.w}}px; height: {{u62.h}}px;"></image>
     <image show="{{u63.on}}" src="{{u63.src}}" style="left: {{u63.x}}px; top: {{u63.y}}px; width: {{u63.w}}px; height: {{u63.h}}px;"></image>
+    <image show="{{u64.on}}" src="{{u64.src}}" style="left: {{u64.x}}px; top: {{u64.y}}px; width: {{u64.w}}px; height: {{u64.h}}px;"></image>
+    <image show="{{u65.on}}" src="{{u65.src}}" style="left: {{u65.x}}px; top: {{u65.y}}px; width: {{u65.w}}px; height: {{u65.h}}px;"></image>
+    <image show="{{u66.on}}" src="{{u66.src}}" style="left: {{u66.x}}px; top: {{u66.y}}px; width: {{u66.w}}px; height: {{u66.h}}px;"></image>
+    <image show="{{u67.on}}" src="{{u67.src}}" style="left: {{u67.x}}px; top: {{u67.y}}px; width: {{u67.w}}px; height: {{u67.h}}px;"></image>
+    <image show="{{u68.on}}" src="{{u68.src}}" style="left: {{u68.x}}px; top: {{u68.y}}px; width: {{u68.w}}px; height: {{u68.h}}px;"></image>
+    <image show="{{u69.on}}" src="{{u69.src}}" style="left: {{u69.x}}px; top: {{u69.y}}px; width: {{u69.w}}px; height: {{u69.h}}px;"></image>
+    <image show="{{u70.on}}" src="{{u70.src}}" style="left: {{u70.x}}px; top: {{u70.y}}px; width: {{u70.w}}px; height: {{u70.h}}px;"></image>
+    <image show="{{u71.on}}" src="{{u71.src}}" style="left: {{u71.x}}px; top: {{u71.y}}px; width: {{u71.w}}px; height: {{u71.h}}px;"></image>
+    <image show="{{u72.on}}" src="{{u72.src}}" style="left: {{u72.x}}px; top: {{u72.y}}px; width: {{u72.w}}px; height: {{u72.h}}px;"></image>
+    <image show="{{u73.on}}" src="{{u73.src}}" style="left: {{u73.x}}px; top: {{u73.y}}px; width: {{u73.w}}px; height: {{u73.h}}px;"></image>
+    <image show="{{u74.on}}" src="{{u74.src}}" style="left: {{u74.x}}px; top: {{u74.y}}px; width: {{u74.w}}px; height: {{u74.h}}px;"></image>
+    <image show="{{u75.on}}" src="{{u75.src}}" style="left: {{u75.x}}px; top: {{u75.y}}px; width: {{u75.w}}px; height: {{u75.h}}px;"></image>
+    <image show="{{u76.on}}" src="{{u76.src}}" style="left: {{u76.x}}px; top: {{u76.y}}px; width: {{u76.w}}px; height: {{u76.h}}px;"></image>
+    <image show="{{u77.on}}" src="{{u77.src}}" style="left: {{u77.x}}px; top: {{u77.y}}px; width: {{u77.w}}px; height: {{u77.h}}px;"></image>
+    <image show="{{u78.on}}" src="{{u78.src}}" style="left: {{u78.x}}px; top: {{u78.y}}px; width: {{u78.w}}px; height: {{u78.h}}px;"></image>
+    <image show="{{u79.on}}" src="{{u79.src}}" style="left: {{u79.x}}px; top: {{u79.y}}px; width: {{u79.w}}px; height: {{u79.h}}px;"></image>
 
     <!-- dokunma alanları en üstte, saydam (ne yaptıkları logic/ui.js yerleşiminden gelir).
          Sayı logic/ui.js içindeki PILL_SLOTS ile aynı olmalı. -->

@@ -810,6 +810,35 @@ def build_bee1(flap):
             n.inputs['Sheen Weight'].default_value = 0.1   # yakından çizgiler koyu görünsün
     bee((0.0, 0.0, 0.0), 145, flap, 7, 2.0)
 
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fonts', 'Fredoka-TR.ttf')
+
+def build_ltr(ch):
+    # B-A-L harfi: kalın, bal renginde 3D harf, kahve kenar; altında küçük parıltılı halka
+    bpy.ops.object.text_add(location=(0, 0, 0), rotation=(math.radians(90), 0, 0))
+    t = bpy.context.active_object
+    t.data.body = ch
+    try:
+        f = bpy.data.fonts.load(FONT)
+        t.data.font = f
+        t.data.font_bold = f
+    except Exception as e:
+        print('font', e)
+    t.data.align_x = 'CENTER'; t.data.align_y = 'CENTER'
+    t.data.extrude = 0.16; t.data.bevel_depth = 0.06; t.data.bevel_resolution = 4
+    t.data.size = 1.3
+    t.data.materials.append(MAT['hex'])
+    sparkle((0.42, -0.25, 0.45), 0.12)
+
+def build_gold():
+    # nadir altın petek: yedi altıgen gözlü parlak altın petek parçası
+    for i, (x, z) in enumerate([(0, 0)] + [(0.53 * math.cos(math.radians(60 * k)), 0.53 * math.sin(math.radians(60 * k))) for k in range(6)]):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.3, depth=0.28, location=(x, 0, z), rotation=(math.radians(90), 0, 0))
+        c = bpy.context.active_object; c.data.materials.append(MAT['hex'])
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.22, depth=0.1, location=(x, -0.11, z), rotation=(math.radians(90), 0, 0))
+        h = bpy.context.active_object; h.data.materials.append(MAT['honey'])
+    for k, (x, z, sz) in enumerate([(0.75, 0.6, 0.16), (-0.7, -0.5, 0.11), (0.1, 0.85, 0.09)]):
+        sparkle((x, -0.3, z), sz)
+
 BUILD = {
     'rock': (build_rock, (800, 800), (0, 0, 0.9), 3.4),
     'log': (build_log, (1800, 560), (0, 0, 0.45), -7.4),
@@ -820,6 +849,10 @@ BUILD = {
     'pu_x2': (build_pu_x2, (600, 600), (0, 0, 0.0), 1.4),
     'bees_0': (lambda: build_bees(0), (1200, 520), (0, 0, 0.4), 3.4),
     'bees_1': (lambda: build_bees(1), (1200, 520), (0, 0, 0.4), 3.4),
+    'ltr_b': (lambda: build_ltr('B'), (600, 600), (0, 0, 0.0), 1.9),
+    'ltr_a': (lambda: build_ltr('A'), (600, 600), (0, 0, 0.0), 1.9),
+    'ltr_l': (lambda: build_ltr('L'), (600, 600), (0, 0, 0.0), 1.9),
+    'gold': (build_gold, (600, 600), (0, 0, 0.0), 1.9),
     'bee_0': (lambda: build_bee1(0), (640, 640), (0, 0, 0.05), 1.9),
     'bee_1': (lambda: build_bee1(1), (640, 640), (0, 0, 0.05), 1.9),
 }

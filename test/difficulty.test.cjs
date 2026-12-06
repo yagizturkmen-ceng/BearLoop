@@ -38,7 +38,7 @@ test('zorluk: ~30 sn\'de bir kısa nefes, o arada engel doğmaz', () => {
   for (let seed = 1; seed <= 50; seed++) {
     run(seed, 3000, (g) => {
       const inBreather = g.frame > C.BREATHER_EVERY && g.frame % C.BREATHER_EVERY < C.BREATHER_LEN;
-      if (inBreather) g.objs.filter((o) => o.z === g.speed).forEach((o) => assert.ok(o.type === 'honey', `tohum ${seed}`));
+      if (inBreather) g.objs.filter((o) => o.z === g.speed).forEach((o) => assert.ok(['honey', 'ltr', 'gold'].includes(o.type), `tohum ${seed}`));
     });
   }
 });
