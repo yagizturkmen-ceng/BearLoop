@@ -70,14 +70,34 @@ function swipeExit(on) {
 }
 
 // vib: on | soft (yalnız tökezleme ve oyun sonu) | off
-function buzz(vib, important) {
-    if (vib === 'off' || (vib === 'soft' && !important)) {
-        return;
-    }
+// Titreşim desenleri: kısa vuruşların başlama zamanları (ms). Saat yalnız 'short' ve
+// 'long' (1 sn) biliyor; desenler kısa vuruşlarla yapılır. important: Hafif ayarda da çalar.
+var BUZZ = {
+    tap: { at: [0], important: false },                  // güç, kalkan, ipucu, 3-2 sayımı
+    go: { at: [0, 110], important: false },              // geri sayım bitti
+    stumble: { at: [0, 120], important: true },          // tökezleme: arılar geliyor
+    over: { at: [0, 140, 280], important: true },        // çarptın
+    best: { at: [0, 120, 400, 520, 640], important: true }, // yeni rekor
+    setting: { at: [0], important: true }                // ayarda deneme
+};
+function buzzOnce() {
     try {
         vibrator.vibrate({ mode: 'short' });
     } catch (e) {
         // titreşim desteklenmiyorsa sessizce geç
+    }
+}
+function buzz(vib, kind) {
+    var b = BUZZ[kind] || BUZZ.tap;
+    if (vib === 'off' || (vib === 'soft' && !b.important)) {
+        return;
+    }
+    for (var i = 0; i < b.at.length; i++) {
+        if (b.at[i] === 0) {
+            buzzOnce();
+        } else {
+            setTimeout(buzzOnce, b.at[i]);
+        }
     }
 }
 
@@ -351,7 +371,7 @@ export default {
             var v = this.save.settings.vib;
             this.save.settings.vib = v === 'on' ? 'soft' : (v === 'soft' ? 'off' : 'on');
             this.saveAll();
-            buzz(this.save.settings.vib, true);
+            buzz(this.save.settings.vib, 'setting');
             this.renderUi();
         }
     },
@@ -507,9 +527,11 @@ export default {
         for (var i = 0; i < events.length; i++) {
             var e = events[i];
             if (e === 'stumble') {
-                buzz(this.save.settings.vib, true);
-            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip') {
-                buzz(this.save.settings.vib, false);
+                buzz(this.save.settings.vib, 'stumble');
+            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick') {
+                buzz(this.save.settings.vib, 'tap');
+            } else if (e === 'go') {
+                buzz(this.save.settings.vib, 'go');
             } else if (e === 'tutDone') {
                 this.save.tut = 1;
                 this.saveAll();
@@ -523,8 +545,8 @@ export default {
         this.stopWrist();
         keepScreen(false);
         this.clearRun();
-        buzz(this.save.settings.vib, true);
         var g = this.game;
+        buzz(this.save.settings.vib, g.score > this.best ? 'best' : 'over');
         this.runHoney = g.honey;
         this.totalHoney += g.honey;
         g.honey = 0;
