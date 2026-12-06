@@ -1,4 +1,4 @@
-// Run Bear Run - Huawei Watch GT4 (HarmonyOS Lite Wearable, JS)
+// Run Bear - Huawei Watch GT4 (HarmonyOS Lite Wearable, JS)
 // Özgün sonsuz koşu oyunu: Bolu ormanında kaçan ayı yavrusu.
 // Lite Wearable JS motoru için ES5 tarzı yazıldı (var, function).
 import storage from '@system.storage';
@@ -14,7 +14,7 @@ var HIT_Z_MIN = 0.86;  // çarpışma penceresi
 var HIT_Z_MAX = 1.02;
 var JUMP_FRAMES = 16;  // zıplama süresi (kare)
 var JUMP_HEIGHT = 70;  // zıplama yüksekliği (px)
-var BEST_KEY = 'runbearrun_best';
+var BEST_KEY = 'runbear_best';
 
 // Görseller önceden 9 boyutta çizildi (common/<ad>_<i>.png); en yakın boyut seçilir.
 // Lite Wearable'da image ölçekleme garantili olmadığı için bu yol seçildi.

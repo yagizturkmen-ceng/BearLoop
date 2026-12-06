@@ -1,6 +1,6 @@
 {
   "app": {
-    "bundleName": "com.yagiz.runbearrun",
+    "bundleName": "com.yagiz.runbear",
     "vendor": "yagiz",
     "version": {
       "code": 1000000,
@@ -9,7 +9,7 @@
   },
   "deviceConfig": {},
   "module": {
-    "package": "com.yagiz.runbearrun",
+    "package": "com.yagiz.runbear",
     "name": ".MyApplication",
     "deviceType": [
       "liteWearable"
@@ -23,7 +23,7 @@
       {
         "name": "default",
         "icon": "$media:icon",
-        "label": "Run Bear Run",
+        "label": "Run Bear",
         "type": "page",
         "visible": true
       }

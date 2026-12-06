@@ -1,4 +1,4 @@
-<!-- Run Bear Run - ana sahne (466x466) -->
+<!-- Run Bear - ana sahne (466x466) -->
 <stack class="screen" onclick="onTap" onswipe="onSwipe">
     <!-- arka plan: gökyüzü, dağlar, orman, toprak yol (common/bg.png) -->
     <image class="bg" src="/common/bg.png"></image>
@@ -26,7 +26,7 @@
     <!-- menü -->
     <div class="panel" if="{{isMenu}}">
         <image class="face" src="/common/bear_face.png"></image>
-        <text class="title">Run Bear Run</text>
+        <text class="title">Run Bear</text>
         <text class="hint">Kaydır: şerit değiştir</text>
         <text class="hint">Dokun / yukarı: zıpla</text>
         <text class="best">Rekor {{best}}</text>
