@@ -9,7 +9,7 @@ import sensor from '@system.sensor';
 import file from '@system.file';
 import configuration from '@system.configuration';
 import battery from '@system.battery';
-import audio from '@system.audio';
+var audio = null;   // GT4'ün lite SDK'sında @system.audio yok (derleyici modülü bulamıyor): ses kapalı
 import Core from '../../logic/core.js';
 import Save from '../../logic/save.js';
 import Slots from '../../logic/slots.js';

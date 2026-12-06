@@ -190,7 +190,7 @@ Görsel paketi bütçesi 2,5 MiB'tır ve `test/assets.test.cjs` ile denetlenir. 
 ## Bilinen sınırlar
 
 - Döner taç (crown) GT4'ün Lite JS arayüzünde olmadığı için kullanılmadı.
-- Ses `@system.audio` ile çalınıyor (yalnız MP3). Saat sesi çalamazsa oyun sessiz devam eder.
+- GT4'ün lite SDK'sı `@system.audio` modülünü içermiyor; ses efektleri hazır ama saatte kapalı (oyun sessiz çalışır).
 - Lite Wearable'da görsel ölçekleme garantili değil, bu yüzden tüm nesneler 9 boyutta önceden çizildi.
 - HML bağlamalarında aritmetik yapılamadığı için tüm konumlar JS tarafında hesaplanıyor.
 
