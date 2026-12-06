@@ -9,6 +9,7 @@ import sensor from '@system.sensor';
 import file from '@system.file';
 import configuration from '@system.configuration';
 import battery from '@system.battery';
+import audio from '@system.audio';
 import Core from '../../logic/core.js';
 import Save from '../../logic/save.js';
 import Slots from '../../logic/slots.js';
@@ -20,6 +21,7 @@ import Progress from '../../logic/progress.js';
 import Perf from '../../logic/perf.js';
 import Steps from '../../logic/steps.js';
 import Meta from '../../logic/meta.js';
+import Sound from '../../logic/sound.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -212,10 +214,16 @@ export default {
         this.lowPower = false;
         this.ticks = 0;
         this.perf = Perf.create(FRAME_MS);
+        try {
+            this.snd = Sound.create(audio);
+        } catch (e) {
+            this.snd = Sound.create(null);   // ses arayüzü yok: sessiz
+        }
         this.perfLow = false;
         this.stepHoney = 0;
         this.hiveHoney = 0;
         this.lvlUp = 0;
+        this.seasonGot = 0;
         this.overBest = undefined;
         this.game = Core.newGame();
         this.loadSaved();
@@ -419,9 +427,12 @@ export default {
             this.renderUi();
         } else if (act === 'recs' || act === 'more') {
             this.setState(act);
-        } else if (act === 'wrist' || act === 'amoled') {
+        } else if (act === 'wrist' || act === 'amoled' || act === 'sound') {
             this.save.settings[act] = !this.save.settings[act];
             this.saveAll();
+            if (act === 'sound') {
+                this.sfx('honey');    // açınca örnek ses
+            }
             this.renderUi();
         } else if (act === 'tasks' || act === 'shop') {
             if (act === 'shop') {
@@ -546,7 +557,20 @@ export default {
         this.play();          // çekirdek devamda 3-2-1 sayar
     },
     send: function (action) {
-        this.handle(Core.input(this.game, action));
+        var g = this.game;
+        var j = g.nJump, sl = g.nSlide;
+        var ev = Core.input(g, action);
+        if (g.nJump > j) {
+            this.sfx('jump');
+        } else if (g.nSlide > sl) {
+            this.sfx('slide');
+        }
+        this.handle(ev);
+    },
+    sfx: function (name) {
+        if (this.snd && this.save) {
+            Sound.play(this.snd, name, this.save.settings.sound, Date.now());
+        }
     },
 
     // ---------------- akış ----------------
@@ -564,6 +588,7 @@ export default {
         this.stepHoney = 0;      // menüdeki "adımlarından +N" yazısı bir kez görünür
         this.hiveHoney = 0;
         this.lvlUp = 0;
+        this.seasonGot = 0;
         this.clearRun();
         var day = Tasks.dayKey(new Date());
         var ev = Meta.eventOf(day);
@@ -731,6 +756,9 @@ export default {
     handle: function (events) {
         for (var i = 0; i < events.length; i++) {
             var e = events[i];
+            if (Sound.EVENT_SFX[e] && e !== 'gameover') {
+                this.sfx(Sound.EVENT_SFX[e]);     // oyun sonu sesi finish()'te (rekor ya da çarpma)
+            }
             if (e === 'stumble') {
                 buzz(this.vibMode(), 'stumble');
             } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick' || e === 'close' || e === 'mini') {
@@ -762,8 +790,10 @@ export default {
             this.overBest = this.save.chal.best;
             this.message = g.overReason === 'finish' ? 'finish' : (g.overReason === 'bees' ? 'bees' : 'hit');
             buzz(this.vibMode(), better ? 'best' : 'over');
+            this.sfx(better ? 'best' : 'over');
         } else {
             buzz(this.vibMode(), g.score > this.best ? 'best' : 'over');
+            this.sfx(g.score > this.best ? 'best' : 'over');
             Meta.addRecord(this.save, g.score, day);
             if (g.score > this.best) {
                 this.best = g.score;
@@ -774,6 +804,9 @@ export default {
         }
         if (g.gold) {
             this.save.gold++;
+        }
+        if (!g.chal && Meta.addSeason(this.save, day, this.runHoney)) {
+            this.seasonGot = 1;      // kutup ayısı açıldı: menüde bir kez yazar
         }
         this.save.runs = (this.save.runs || 0) + 1;
         // günlük görevler: bu koşunun sayaçları (görev ödülü toplam bala eklenir)
@@ -884,12 +917,14 @@ export default {
         var o = l[this.shopIdx % l.length];
         var owned = this.save.owned.indexOf(o.id) >= 0;
         return { id: o.id, idx: this.shopIdx % l.length, count: l.length, price: o.price, owned: owned,
-                 worn: this.save.outfit === o.id, afford: this.totalHoney >= o.price };
+                 worn: this.save.outfit === o.id, afford: o.price >= 0 && this.totalHoney >= o.price,
+                 season: o.season ? Meta.seasonProgress(this.save, Tasks.dayKey(new Date())) : -1,
+                 goal: Meta.SEASON_GOAL };
     },
     buyOrWear: function () {
         var sh = this.shopInfo();
         if (!sh.owned) {
-            if (!sh.afford) {
+            if (!sh.afford || sh.season >= 0) {
                 buzz(this.vibMode(), 'over');      // yetmiyor
                 return;
             }
@@ -995,6 +1030,7 @@ export default {
             stepHoney: this.stepHoney,
             hiveHoney: this.hiveHoney,
             lvlUp: this.lvlUp,
+            seasonGot: this.seasonGot,
             level: this.save ? Meta.levelInfo(this.save.xp).level : 1,
             hive: this.save && this.state === 'menu' ? Meta.hiveAmount(this.save, Date.now()) : 0,
             note: h.note,
@@ -1003,6 +1039,7 @@ export default {
             overBest: this.overBest,
             wrist: this.save ? !!this.save.settings.wrist : false,
             amoled: this.save ? !!this.save.settings.amoled : false,
+            sound: this.save ? this.save.settings.sound !== false : true,
             easy: this.save ? this.save.settings.easy : false,
             outfit: this.save ? this.save.outfit : 'classic',
             achNew: this.save ? this.save.achNew : 0
@@ -1041,7 +1078,7 @@ export default {
             extra = JSON.stringify(st.recs) + this.save.xp;
         }
         if (this.save && this.state === 'more') {
-            extra = '' + st.wrist + st.amoled;
+            extra = '' + st.wrist + st.amoled + st.sound;
         }
         if (this.save && this.state === 'stats') {
             var sv = this.save.stats;
@@ -1059,7 +1096,7 @@ export default {
         }
         var i;
         var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
-            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0) + '|' + this.stepHoney + '|' + st.hive + st.hiveHoney + st.lvlUp + '|' + h.note + h.ltr + h.left + '|' + this.overBest;
+            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0) + '|' + this.stepHoney + '|' + st.hive + st.hiveHoney + st.lvlUp + st.seasonGot + '|' + h.note + h.ltr + h.left + '|' + this.overBest;
         if (sig === this.uiSig) {
             return;          // yalnızca değişince yeniden yerleştir
         }

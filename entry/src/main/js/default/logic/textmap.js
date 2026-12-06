@@ -456,6 +456,14 @@ export default {
     71,
     39
    ],
+   "o_panda": [
+    82,
+    39
+   ],
+   "o_polar": [
+    133,
+    39
+   ],
    "o_sailor": [
     76,
     39
@@ -520,6 +528,14 @@ export default {
     216,
     31
    ],
+   "season_btn": [
+    106,
+    28
+   ],
+   "season_got": [
+    254,
+    39
+   ],
    "sec": [
     9,
     21
@@ -539,6 +555,14 @@ export default {
    "shop_title": [
     87,
     53
+   ],
+   "snd_off": [
+    117,
+    31
+   ],
+   "snd_on": [
+    110,
+    31
    ],
    "st_best": [
     104,
@@ -1010,6 +1034,14 @@ export default {
     67,
     39
    ],
+   "o_panda": [
+    82,
+    39
+   ],
+   "o_polar": [
+    137,
+    39
+   ],
    "o_sailor": [
     94,
     39
@@ -1074,6 +1106,14 @@ export default {
     188,
     31
    ],
+   "season_btn": [
+    88,
+    28
+   ],
+   "season_got": [
+    212,
+    39
+   ],
    "sec": [
     18,
     21
@@ -1093,6 +1133,14 @@ export default {
    "shop_title": [
     129,
     53
+   ],
+   "snd_off": [
+    114,
+    31
+   ],
+   "snd_on": [
+    97,
+    31
    ],
    "st_best": [
     105,

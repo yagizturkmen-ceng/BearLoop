@@ -95,3 +95,27 @@ test('B-A-L harfleri sırayla gelir, üçü bal verir; altın petek nadir', () =
   assert.ok(bal > 30, 'harf seti tamamlanıyor: ' + bal);
   assert.ok(gold > 3 && gold < 50, 'altın petek nadir: ' + gold);
 });
+
+test('Mevsim ödülü: kış haftasında 300 bal kutup ayısını açar', () => {
+  // kış haftası olan bir gün bul
+  let day = 20261207;
+  while (Meta.eventOf(day) !== 'winter') {
+    const d = new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100 + 1);
+    day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  const s = Save.defaults();
+  assert.equal(Meta.addSeason(s, day, 200), false);
+  assert.equal(Meta.seasonProgress(s, day), 200);
+  assert.equal(Meta.addSeason(s, day, 120), true);
+  assert.ok(s.owned.includes('polar'));
+  assert.equal(Meta.addSeason(s, day, 50), false);   // ikinci kez açılmaz
+  const back = Save.parse(JSON.stringify(s));
+  assert.ok(back.owned.includes('polar'));
+  assert.equal(back.season.h, 320);
+  // kış dışı haftada sayılmaz
+  const t = Save.defaults();
+  let other = 20261207;
+  while (Meta.eventOf(other) === 'winter') other += 7;
+  assert.equal(Meta.addSeason(t, other, 999), false);
+  assert.equal(t.season, null);
+});

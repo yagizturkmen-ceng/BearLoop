@@ -23,6 +23,8 @@ var C = {
     POWER_LEVEL_FRAMES: 50,   // her yükseltme seviyesi +2 sn
     POWER_MAX_LEVEL: 5,
     BEE_FROM: 300,            // hareketli arı bu kareden sonra gelir
+    STREAM_FROM: 450,         // dere: yolu keser, yalnız orta şeritteki köprüden geçilir
+    STREAM_CHANCE: 0.06,
     BEE_CHANCE: 0.12,
     BEE_MOVE_Z: 0.15,         // bir şerit kayması bu kadar z yolda biter (hızla birlikte hızlanır)
     BEE_REACT: 12,            // son şerit değişiminden çarpışmaya en az kare
@@ -104,7 +106,8 @@ var SIZES = {
     pu: [48, 48],
     bee: [80, 55],
     ltr: [50, 50],
-    gold: [56, 56]
+    gold: [56, 56],
+    stream: [335, 61]
 };
 
 // ---------------- yardımcılar ----------------
@@ -500,6 +503,7 @@ function step(s) {
             } else if ((o.type === 'rock' && o.lane === s.lane) ||
                        (o.type === 'bee' && o.lane === s.lane && !sliding) ||
                        (o.type === 'log' && !airborne) ||
+                       (o.type === 'stream' && s.lane !== 0) ||
                        (o.type === 'branch' && !sliding)) {
                 if (hit(s, o, ev)) {
                     return ev;
@@ -825,6 +829,15 @@ function spawn(s) {
         s.lastBig = s.frame;
         return 0.24;
     }
+    if (s.frame > C.STREAM_FROM && bigOk && !breather(s) && rnd(s) < C.STREAM_CHANCE) {
+        // dere: köprüye giden bal dizisi yol gösterir
+        add(s, { type: 'stream', lane: 0, z: 0, done: false });
+        for (var hb = 1; hb <= 3; hb++) {
+            add(s, { type: 'honey', lane: 0, z: 0.06 * hb, done: false });
+        }
+        s.lastBig = s.frame;
+        return 0.3;
+    }
     if (breather(s)) {
         r = 0.7;                                         // nefes: bal dizisi
     }
@@ -906,7 +919,7 @@ function view(s) {
         var z = Math.min(o.z, 1.1);
         var sc = scaleAt(z);
         var sp;
-        if (o.type === 'log' || o.type === 'branch') {
+        if (o.type === 'log' || o.type === 'branch' || o.type === 'stream') {
             sp = sprite(o.type, o.type, C.CX, yAt(z), sc);
         } else if (o.type === 'pu') {
             sp = sprite('pu_' + o.kind, 'pu', laneX(o.lane, z), yAt(z) - 6 * sc, sc);

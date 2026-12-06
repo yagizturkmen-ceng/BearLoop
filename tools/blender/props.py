@@ -839,9 +839,71 @@ def build_gold():
     for k, (x, z, sz) in enumerate([(0.75, 0.6, 0.16), (-0.7, -0.5, 0.11), (0.1, 0.85, 0.09)]):
         sparkle((x, -0.3, z), sz)
 
+def water_mat():
+    # dere suyu: koyu turkuaz, dalgacık kabartması, parlak
+    m, nt, p = principled('water')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 7.0; nz.inputs['Detail'].default_value = 6
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 3.0, 1.0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    col = ramp(nt, nz.outputs['Fac'], [(0.35, (0.01, 0.07, 0.1)), (0.6, (0.02, 0.16, 0.2)), (0.78, (0.35, 0.6, 0.62))])
+    nt.links.new(col.outputs['Color'], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = 0.08
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35
+    nt.links.new(nz.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], p.inputs['Normal'])
+    return m
+
+def build_stream():
+    # dere: tüm yolu keser, yalnız orta şeritte tahta köprü var
+    random.seed(19)
+    L, D = 6.6, 1.5
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0.04))
+    w = bpy.context.active_object; w.scale = (L, D, 1); w.data.materials.append(MAT['water'])
+    # çamurlu kıyılar ve kıyı taşları (önde ve arkada)
+    for yb in (-D / 2, D / 2):
+        for xs in (-1, 1):   # köprünün altında kıyı yok, kalaslar kıyıya basar
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(xs * (L / 4 + 0.45), yb, 0.02))
+            b = bpy.context.active_object; b.scale = (L / 2 - 0.9, 0.3, 0.05); b.data.materials.append(MAT['mud'])
+        x = -L / 2 + 0.15
+        while x < L / 2 - 0.1:
+            r = random.uniform(0.09, 0.17)
+            if abs(x) < 1.0:
+                x += r * 1.7
+                continue
+            ellipsoid((x, yb + random.uniform(-0.08, 0.08), r * 0.45), (r, r * 0.85, r * 0.6), MAT['stone'],
+                      rot=(0, 0, random.uniform(0, 3)), seg=12)
+            x += r * 1.7
+    # suda birkaç taş ve köpük
+    for (x, y) in ((-2.6, 0.2), (-1.7, -0.3), (2.0, 0.25), (2.9, -0.2), (-2.9, -0.35)):
+        ellipsoid((x, y, 0.05), (0.16, 0.12, 0.1), MAT['stone'], seg=12)
+        ellipsoid((x - 0.05, y - 0.13, 0.045), (0.2, 0.05, 0.01), MAT['foam'], seg=12)
+    # köprü: orta şerit, kalaslar, iki yan kiriş, babalar ve halat korkuluk
+    BW = 1.8
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(side * BW / 2, 0, 0.16))
+        k = bpy.context.active_object; k.scale = (0.12, D + 0.5, 0.12); k.data.materials.append(MAT['bark2'])
+    n = 9
+    for i in range(n):
+        y = -(D + 0.4) / 2 + (D + 0.4) * i / (n - 1)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(random.uniform(-0.03, 0.03), y, 0.25))
+        pl = bpy.context.active_object; pl.scale = (BW + 0.15, 0.19, 0.06)
+        pl.rotation_euler = (0, random.uniform(-0.03, 0.03), random.uniform(-0.04, 0.04))
+        pl.data.materials.append(MAT['plank'])
+    for side in (-1, 1):
+        posts = []
+        for y in (-(D + 0.4) / 2, 0.0, (D + 0.4) / 2):
+            cyl((side * (BW / 2 + 0.05), y, 0.5), 0.07, 0.75, MAT['bark2'])
+            posts.append((side * (BW / 2 + 0.05), y, 0.82))
+        tube([posts[0], (posts[0][0], -0.4, 0.74), posts[1], (posts[1][0], 0.4, 0.74), posts[2]], 0.025, 0.025, MAT['twine'])
+    grass_tufts([(-3.2, -0.95), (3.2, -0.95), (-1.3, -0.95), (1.3, -0.95), (0.0, 0.95), (-2.2, 0.95), (2.4, 0.95)], 0.3)
+    fern((-3.35, 0.9, 0.0), 0.55, 3)
+    fern((3.35, 0.9, 0.0), 0.5, 3)
+
+
 BUILD = {
     'rock': (build_rock, (800, 800), (0, 0, 0.9), 3.4),
     'log': (build_log, (1800, 560), (0, 0, 0.45), -7.4),
+    'stream': (build_stream, (1800, 640), (0, 0, 0.2), -7.4),
     'branch': (build_branch, (1700, 900), (0, 0, 1.3), -7.6),
     'honey': (build_honey, (700, 760), (0, 0, 0.6), 1.65),
     'pu_shield': (build_pu_shield, (600, 600), (0, 0, 0.0), 1.5),
@@ -863,6 +925,10 @@ for name in PROPS:
     LEAF_MESH.clear()  # fabrika ayarına dönünce eski yaprak ağları silinir
     MAT = {
         'stone': stone_mat(),
+        'water': water_mat(),
+        'mud': simple('mud', (0.22, 0.15, 0.08), 0.9),
+        'plank': bark_mat('plank', moss=False, axis='x'),
+        'foam': simple('foam', (0.9, 0.95, 0.95), 0.4),
         'bark': bark_mat('bark'),
         'barkx': bark_mat('barkx', axis='x'),
         'bark2': bark_mat('bark2', moss=False),

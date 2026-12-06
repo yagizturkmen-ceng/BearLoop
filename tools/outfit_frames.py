@@ -10,7 +10,7 @@ from PIL import Image, ImageEnhance
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'entry', 'src', 'main', 'js', 'default')
 COMMON = os.path.join(ROOT, 'common')
 CLASSIC, KOK = sys.argv[1], sys.argv[2]
-OUTFITS = ['classic', 'forest', 'winter', 'sailor', 'sport', 'night', 'candy', 'king']
+OUTFITS = ['classic', 'forest', 'winter', 'sailor', 'sport', 'night', 'candy', 'king', 'panda', 'polar']
 SQ = {'crouch': (1.08, 0.84), 'land': (1.1, 0.8), 'jump': (0.95, 1.06), 'fall': (0.97, 1.03), 'slide': (1.15, 0.58)}
 
 def load(d, n, view='back'):

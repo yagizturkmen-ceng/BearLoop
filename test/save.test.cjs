@@ -12,7 +12,7 @@ test('kayıt: varsayılanlar ve geri okuma', () => {
   assert.equal(w.slot, 'a');
   const r = Save.parse(w.text);
   assert.equal(r.best, 1200); assert.equal(r.honey, 75); assert.equal(r.settings.vib, 'soft'); assert.equal(r.seq, 1);
-  assert.ok(w.text.length < 400);
+  assert.ok(w.text.length < 450);   // varsayılan kayıt küçük kalmalı (tek yazım 4 KB)
 });
 
 test('kayıt: yuvalar sırayla a/b, açılışta en yeni geçerli yuva seçilir', () => {

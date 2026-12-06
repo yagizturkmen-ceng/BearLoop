@@ -9,7 +9,7 @@ from PIL import Image
 SRC, OUT = sys.argv[1], sys.argv[2]
 BUCKETS = [0.2, 0.28, 0.38, 0.5, 0.62, 0.76, 0.9, 1.05, 1.2]
 # ad: tam boyuttaki (ölçek 1.0) genişlik
-WIDTH = {'rock': 84, 'log': 335, 'branch': 335, 'honey': 54}
+WIDTH = {'rock': 84, 'log': 335, 'branch': 335, 'honey': 54, 'stream': 335}
 
 sizes = {}
 for name, w1 in WIDTH.items():

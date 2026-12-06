@@ -24,6 +24,7 @@ function defaults() {
         hive: 0,             // kovanın son boşaltıldığı an (ms)
         chal: null,          // günlük meydan okuma { day, best, tries }
         gold: 0,             // bulunan nadir altın petek
+        season: null,        // mevsim ödülü ilerlemesi { w: hafta, h: bal }
         steps: null,         // adım → bal durumu (logic/steps.js)
         bonus: 0,            // kalıcı puan çarpanı seviyesi (0..10): 3 günlük görevin hepsi bitince +1
         up: { shield: 0, magnet: 0, x2: 0 },   // güç yükseltme seviyeleri (0..5)
@@ -34,7 +35,8 @@ function defaults() {
             easy: false,     // kolay mod
             theme: 'a',      // başlangıç sahnesi: a sabah, b sonbahar, c gece, d kış
             wrist: false,    // bilekle zıpla
-            amoled: false    // gece sahnesi siyah gökyüzüyle
+            amoled: false,   // gece sahnesi siyah gökyüzüyle
+            sound: true      // ses efektleri (saat çalamazsa zaten sessiz)
         }
     };
 }
@@ -101,6 +103,7 @@ function sanitize(o) {
             out.recs.push({ s: toInt(recs[i].s), d: toInt(recs[i].d) });
         }
     }
+    out.season = o.season && typeof o.season === 'object' ? { w: toInt(o.season.w), h: toInt(o.season.h) } : null;
     out.chal = o.chal && typeof o.chal === 'object' ? { day: toInt(o.chal.day), best: toInt(o.chal.best), tries: toInt(o.chal.tries) } : null;
     var up = o.up && typeof o.up === 'object' ? o.up : {};
     out.up = {};
@@ -126,6 +129,7 @@ function sanitize(o) {
     out.settings.easy = out.settings.easy === true;
     out.settings.wrist = out.settings.wrist === true;
     out.settings.amoled = out.settings.amoled === true;
+    out.settings.sound = out.settings.sound !== false;
     if (['a', 'b', 'c', 'd'].indexOf(out.settings.theme) < 0) {
         out.settings.theme = 'a';
     }

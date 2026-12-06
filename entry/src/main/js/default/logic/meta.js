@@ -94,6 +94,30 @@ function eventOf(day) {
     return EVENTS[weekOf(day) % EVENTS.length];
 }
 
+// ---- Mevsim ödülü: kış haftasında SEASON_GOAL bal toplayan kutup ayısını kazanır
+var SEASON_GOAL = 300;
+var SEASON_OUTFIT = 'polar';
+function seasonProgress(save, day) {
+    var w = weekOf(day);
+    return save.season && save.season.w === w ? save.season.h : 0;
+}
+// Koşudan sonra çağrılır; ödül bu çağrıda açıldıysa true
+function addSeason(save, day, honey) {
+    if (eventOf(day) !== 'winter' || save.owned.indexOf(SEASON_OUTFIT) >= 0) {
+        return false;
+    }
+    var w = weekOf(day);
+    if (!save.season || save.season.w !== w) {
+        save.season = { w: w, h: 0 };
+    }
+    save.season.h += honey;
+    if (save.season.h >= SEASON_GOAL) {
+        save.owned.push(SEASON_OUTFIT);
+        return true;
+    }
+    return false;
+}
+
 // ---- Günlük meydan okuma: herkes için aynı tohum, sabit uzunluk
 function challengeSeed(day) {
     var x = (day * 2654435761) >>> 0;
@@ -128,6 +152,10 @@ export default {
     EVENTS: EVENTS,
     weekOf: weekOf,
     eventOf: eventOf,
+    SEASON_GOAL: SEASON_GOAL,
+    SEASON_OUTFIT: SEASON_OUTFIT,
+    seasonProgress: seasonProgress,
+    addSeason: addSeason,
     challengeSeed: challengeSeed,
     addChallenge: addChallenge
 };

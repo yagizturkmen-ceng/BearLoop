@@ -215,6 +215,8 @@ function layout(st) {
             center(sp, L, 'logo', 214);
             if (st.hiveHoney > 0) {
                 row([word(L, 'hive_got'), part(digits('gold', st.hiveHoney, true)), icon(HONEY_ICON)], 256, 6, sp);
+            } else if (st.seasonGot) {
+                center(sp, L, 'season_got', 256);
             } else if (st.lvlUp > 0) {
                 row([word(L, 'lvl_up'), part(digits('gold', st.level))], 256, 8, sp);
             } else if (st.stepHoney > 0) {
@@ -302,10 +304,11 @@ function layout(st) {
         button(sp, pills, L, 'back', 'g_s', CX, 386, 'back');
     } else if (st.screen === 'more') {
         center(sp, L, 'more_title', 92);
-        button(sp, pills, L, st.wrist ? 'wrist_on' : 'wrist_off', 'c_l', CX, 160, 'wrist');
-        button(sp, pills, L, st.amoled ? 'amoled_on' : 'amoled_off', 'c_l', CX, 218, 'amoled');
-        button(sp, pills, L, 'how', 'c_l', CX, 276, 'tutorial');
-        button(sp, pills, L, 'back', 'g_s', CX, 360, 'back');
+        button(sp, pills, L, st.sound ? 'snd_on' : 'snd_off', 'c_l', CX, 148, 'sound');
+        button(sp, pills, L, st.wrist ? 'wrist_on' : 'wrist_off', 'c_l', CX, 202, 'wrist');
+        button(sp, pills, L, st.amoled ? 'amoled_on' : 'amoled_off', 'c_l', CX, 256, 'amoled');
+        button(sp, pills, L, 'how', 'c_l', CX, 310, 'tutorial');
+        button(sp, pills, L, 'back', 'g_s', CX, 374, 'back');
     } else if (st.screen === 'shop' && st.shopTab === 'theme') {
         // arka plan seçili temayı gösterir (platform oyun sahnesini değiştirir)
         var th = st.themeSel || 'a';
@@ -371,6 +374,12 @@ function layout(st) {
             button(sp, pills, L, 'worn', 'c_m', CX, 350, '');
         } else if (sh.owned) {
             button(sp, pills, L, 'wear', 'g_s', CX, 350, 'buy');
+        } else if (sh.season >= 0) {
+            // mevsim ödülü: satılmaz, kış haftası ilerlemesi gösterilir
+            var sb = BTN.c_m;
+            sp.push({ src: '/common/ui/btn_c_m.png', x: CX - sb[0] / 2, y: 350 - sb[1] / 2, w: sb[0], h: sb[1] + BTN_SHADOW });
+            row([word(L, 'season_btn'), part(digits('brown', 0, false, sh.season + '/' + sh.goal)), icon(HONEY_ICON)], 351, 6, sp);
+            pills.push({ x: CX - sb[0] / 2, y: 350 - sb[1] / 2, w: sb[0], h: sb[1], act: 'buy' });
         } else {
             var bk = sh.afford ? 'g_s' : 'c_m';
             var bb = BTN[bk];

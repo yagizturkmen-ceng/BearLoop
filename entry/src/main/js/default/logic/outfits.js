@@ -10,7 +10,9 @@ var LIST = [
     { id: 'sport', price: 300 },
     { id: 'night', price: 400 },
     { id: 'candy', price: 500 },
-    { id: 'king', price: 1000 }
+    { id: 'king', price: 1000 },
+    { id: 'panda', price: 800 },
+    { id: 'polar', price: -1, season: 'winter' }   // satılmaz: kış haftası ödülü (Meta.addSeason)
 ];
 
 function ready(id) {
@@ -37,6 +39,14 @@ function menu(id) {
     var s = BM.menu[ready(id) ? id : 'classic'];
     return { src: dir(id) + 'bear_menu.png', w: s[0], h: s[1] };
 }
+function season(id) {
+    for (var i = 0; i < LIST.length; i++) {
+        if (LIST[i].id === id) {
+            return LIST[i].season || '';
+        }
+    }
+    return '';
+}
 function price(id) {
     for (var i = 0; i < LIST.length; i++) {
         if (LIST[i].id === id) {
@@ -53,5 +63,6 @@ export default {
     dir: dir,
     bearSize: bearSize,
     menu: menu,
-    price: price
+    price: price,
+    season: season
 };

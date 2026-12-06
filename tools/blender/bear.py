@@ -27,6 +27,15 @@ COSTUMES = {
                     shoe=(0.95, 0.72, 0.1), sole=(0.3, 0.02, 0.3), hat='crown', hatc=((1.0, 0.78, 0.25), (0.85, 0.05, 0.1))),
 }
 COSTUME = COSTUMES[COSTUME_NAME]
+SPECIES_NAME = sys.argv[sys.argv.index('--species') + 1] if '--species' in sys.argv else 'brown'
+# Ayı türleri: tüy renkleri; panda kulak, göz lekesi, kol/bacak ve patileri siyah
+SPECIES = {
+    'brown': dict(fur=(0.55, 0.29, 0.11), fur2=(0.45, 0.22, 0.08), tan=(0.72, 0.5, 0.28)),
+    'polar': dict(fur=(0.84, 0.79, 0.66), fur2=(0.74, 0.69, 0.56), tan=(0.92, 0.88, 0.76), earsc=0.78),
+    'panda': dict(fur=(0.93, 0.92, 0.88), fur2=(0.012, 0.012, 0.014), tan=(0.95, 0.94, 0.9), dark2=1,
+                  ear=(0.012, 0.012, 0.014), paw=(0.015, 0.015, 0.017), patch=(0.01, 0.01, 0.012)),
+}
+SP = SPECIES[SPECIES_NAME]
 os.makedirs(OUT, exist_ok=True)
 
 def reset():
@@ -291,7 +300,7 @@ def build(pose, M):
         a = math.radians(ang)
         hand = sh + Vector((0.12 * side, math.sin(a) * 0.5, -math.cos(a) * 0.5))
         parts.append(fur(limb(sh, hand, 0.15, M['fur2']), 600, 0.045))
-        parts.append(ellipsoid(hand, (0.12, 0.12, 0.12), M['tan']))  # pati
+        parts.append(ellipsoid(hand, (0.12, 0.12, 0.12), M['paw']))  # pati
     # kuyruk
     parts.append(ellipsoid((0, -0.55, 0.72 + base), (0.13, 0.13, 0.13), M['tan']))
     # baş
@@ -301,8 +310,9 @@ def build(pose, M):
     for side in (-1, 1):
         # kulaklar başın üst yanından dışarı taşar (eskiden başın içine gömülü görünüyordu)
         ear = (0.6 * side, 0.0, hz + 0.76)
-        parts.append(fur(ellipsoid(ear, (0.29, 0.17, 0.29), M['fur'], rot=(0, 0.35 * side, 0)), 600, 0.04))
-        parts.append(ellipsoid((ear[0], 0.13, ear[2] - 0.01), (0.17, 0.06, 0.17), M['tan'], rot=(0, 0.35 * side, 0)))
+        es = SP.get('earsc', 1.0)
+        parts.append(fur(ellipsoid(ear, (0.29 * es, 0.17, 0.29 * es), M['ear'], rot=(0, 0.35 * side, 0)), 600, 0.04))
+        parts.append(ellipsoid((ear[0], 0.13, ear[2] - 0.01), (0.17 * es, 0.06, 0.17 * es), M['earin'], rot=(0, 0.35 * side, 0)))
     # yüz: ağız çevresi, burun, gözler, kaşlar
     parts.append(ellipsoid((0, 0.74, hz - 0.2), (0.36, 0.24, 0.26), M['tan']))
     # ağız çizgisi
@@ -311,6 +321,8 @@ def build(pose, M):
         parts.append(limb((0, 0.985, hz - 0.27), (0.09 * sd, 0.965, hz - 0.22), 0.013, M['nose']))
     parts.append(ellipsoid((0, 0.97, hz - 0.12), (0.12, 0.07, 0.08), M['nose']))
     for side in (-1, 1):
+        if 'patch' in SP:  # panda göz lekesi: dışa ve aşağı eğik damla
+            parts.append(ellipsoid((0.32 * side, 0.76, hz + 0.08), (0.22, 0.1, 0.28), M['patch'], rot=(0, -0.55 * side, 0)))
         parts.append(ellipsoid((0.3 * side, 0.8, hz + 0.14), (0.11, 0.08, 0.13), M['eye']))
         parts.append(ellipsoid((0.3 * side + 0.035, 0.875, hz + 0.19), (0.03, 0.015, 0.03), M['shine']))
         parts.append(ellipsoid((0.3 * side, 0.78, hz + 0.34), (0.11, 0.04, 0.03), M['fur2'], rot=(0, -0.2 * side, 0)))
@@ -416,10 +428,14 @@ def camera_and_lights(view):
 for pose in POSES:
     reset()
     M = {
-        'fur': mat('fur', (0.55, 0.29, 0.11), 0.7, 0.7, noise=0.18),
-        'fur2': mat('fur2', (0.45, 0.22, 0.08), 0.72, 0.7, noise=0.18),
+        'fur': mat('fur', SP['fur'], 0.7, 0.7, noise=0.18),
+        'fur2': mat('fur2', SP['fur2'], 0.72, 0.12 if SP.get('dark2') else 0.7, noise=0.18),
         'foot': mat('foot', (0.24, 0.11, 0.04), 0.8, 0.3, noise=0.1),
-        'tan': mat('tan', (0.72, 0.5, 0.28), 0.7, 0.4),
+        'tan': mat('tan', SP['tan'], 0.7, 0.4),
+        'ear': mat('ear', SP.get('ear', SP['fur']), 0.7, 0.12 if 'ear' in SP else 0.7, noise=0.18),
+        'earin': mat('earin', SP.get('ear', SP['tan']), 0.7, 0.1 if 'ear' in SP else 0.4),
+        'paw': mat('paw', SP.get('paw', SP['tan']), 0.7, 0.1 if 'paw' in SP else 0.4),
+        'patch': mat('patch', SP.get('patch', (0, 0, 0)), 0.6, 0.1),
         'scarf': scarf_mat(*COSTUME['scarf']),
         'bag': mat('bag', COSTUME['bag'], 0.42),
         'bag2': mat('bag2', COSTUME['bag2'], 0.5),
