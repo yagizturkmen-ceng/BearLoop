@@ -6,6 +6,27 @@ OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else '/tmp/be
 POSES = sys.argv[sys.argv.index('--poses') + 1].split(',') if '--poses' in sys.argv else ['run1']
 VIEW = sys.argv[sys.argv.index('--view') + 1] if '--view' in sys.argv else 'back'
 SAMPLES = int(sys.argv[sys.argv.index('--samples') + 1]) if '--samples' in sys.argv else 48
+COSTUME_NAME = sys.argv[sys.argv.index('--costume') + 1] if '--costume' in sys.argv else 'classic'
+# Kostümler (dükkân): atkı iki rengi + şerit, çanta, ayakkabı ve taban rengi, aksesuar
+COSTUMES = {
+    'classic': dict(scarf=((1.0, 0.65, 0.0), (0.92, 0.3, 0.02)), stripe=(0.95, 0.35, 0.02), bag=(0.78, 0.07, 0.05), bag2=(0.55, 0.04, 0.03),
+                    shoe=(0.1, 0.38, 0.85), sole=(0.95, 0.95, 0.93), hat=None),
+    'forest':  dict(scarf=((0.2, 0.55, 0.15), (0.08, 0.3, 0.06)), stripe=(0.75, 0.6, 0.2), bag=(0.42, 0.25, 0.1), bag2=(0.28, 0.16, 0.06),
+                    shoe=(0.35, 0.2, 0.08), sole=(0.2, 0.14, 0.08), hat='bucket', hatc=((0.32, 0.45, 0.18), (0.22, 0.32, 0.12))),
+    'winter':  dict(scarf=((0.85, 0.05, 0.05), (0.97, 0.97, 0.97)), stripe=(0.97, 0.97, 0.97), bag=(0.45, 0.48, 0.52), bag2=(0.3, 0.32, 0.36),
+                    shoe=(0.95, 0.95, 0.97), sole=(0.6, 0.62, 0.66), hat='beanie', hatc=((0.85, 0.05, 0.05), (0.97, 0.97, 0.97))),
+    'sailor':  dict(scarf=((0.05, 0.25, 0.75), (0.97, 0.97, 0.97)), stripe=(0.97, 0.97, 0.97), bag=(0.95, 0.95, 0.93), bag2=(0.05, 0.2, 0.6),
+                    shoe=(0.0, 0.7, 0.75), sole=(0.97, 0.97, 0.97), hat='sailor', hatc=((0.97, 0.97, 0.97), (0.05, 0.2, 0.6))),
+    'sport':   dict(scarf=((1.0, 0.45, 0.0), (0.1, 0.1, 0.1)), stripe=(0.1, 0.1, 0.1), bag=(0.08, 0.08, 0.09), bag2=(1.0, 0.45, 0.0),
+                    shoe=(0.4, 1.0, 0.1), sole=(0.08, 0.08, 0.09), hat='band', hatc=((1.0, 0.45, 0.0), (0.97, 0.97, 0.97))),
+    'night':   dict(scarf=((0.35, 0.1, 0.6), (0.12, 0.05, 0.25)), stripe=(0.75, 0.75, 0.95), bag=(0.06, 0.08, 0.25), bag2=(0.03, 0.04, 0.15),
+                    shoe=(0.08, 0.08, 0.1), sole=(0.55, 0.3, 0.9), hat=None),
+    'candy':   dict(scarf=((1.0, 0.45, 0.7), (1.0, 0.85, 0.92)), stripe=(0.55, 0.85, 1.0), bag=(0.55, 0.82, 1.0), bag2=(1.0, 0.45, 0.7),
+                    shoe=(1.0, 0.45, 0.7), sole=(0.97, 0.97, 0.97), hat='beanie', hatc=((0.55, 0.82, 1.0), (1.0, 0.45, 0.7))),
+    'king':    dict(scarf=((0.95, 0.72, 0.1), (0.75, 0.5, 0.05)), stripe=(0.55, 0.05, 0.4), bag=(0.45, 0.05, 0.45), bag2=(0.3, 0.02, 0.3),
+                    shoe=(0.95, 0.72, 0.1), sole=(0.3, 0.02, 0.3), hat='crown', hatc=((1.0, 0.78, 0.25), (0.85, 0.05, 0.1))),
+}
+COSTUME = COSTUMES[COSTUME_NAME]
 os.makedirs(OUT, exist_ok=True)
 
 def reset():
@@ -56,7 +77,7 @@ def mat(name, rgb, rough=0.6, sheen=0.0, metal=0.0, noise=0.0):
         nt.links.new(bump.outputs['Normal'], p.inputs['Normal'])
     return m
 
-def scarf_mat():
+def scarf_mat(c1=(1.0, 0.65, 0.0), c2=(0.92, 0.3, 0.02)):
     m = bpy.data.materials.new('scarfk'); m.use_nodes = True
     nt = m.node_tree; p = nt.nodes['Principled BSDF']
     p.inputs['Roughness'].default_value = 0.65
@@ -70,9 +91,9 @@ def scarf_mat():
         pass
     ramp = nt.nodes.new('ShaderNodeValToRGB')
     ramp.color_ramp.interpolation = 'CONSTANT'
-    ramp.color_ramp.elements[0].color = (1.0, 0.65, 0.0, 1)
+    ramp.color_ramp.elements[0].color = (*c1, 1)
     ramp.color_ramp.elements[1].position = 0.55
-    ramp.color_ramp.elements[1].color = (0.92, 0.3, 0.02, 1)
+    ramp.color_ramp.elements[1].color = (*c2, 1)
     nt.links.new(wave.outputs['Fac'], ramp.inputs['Fac'])
     nt.links.new(ramp.outputs['Color'], p.inputs['Base Color'])
     knit = nt.nodes.new('ShaderNodeTexWave'); knit.inputs['Scale'].default_value = 60.0
@@ -196,6 +217,44 @@ for _k in range(RUN_N):
     POSE['r%d' % _k] = (0.02 + 0.09 * _c2, _leg(_p), _leg(_p + math.pi),
                         -48 * math.cos(_p), 48 * math.cos(_p), 0.96 + 0.05 * _c2, ('flow', _p))
 
+def hat(kind, hz, M):
+    # aksesuar: başın tepesine, kulakların arasına oturur
+    out = []
+    top = hz + 0.74
+    if kind == 'bucket':
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.62, depth=0.06, location=(0, 0.02, top + 0.06), rotation=(0.12, 0, 0))
+        b = bpy.context.active_object; b.data.materials.append(M['hat']); smooth(b, 1); out.append(b)
+        out.append(ellipsoid((0, 0.02, top + 0.14), (0.44, 0.42, 0.28), M['hat']))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.43, minor_radius=0.05, location=(0, 0.02, top + 0.1))
+        t = bpy.context.active_object; t.data.materials.append(M['hat2']); smooth(t, 1); out.append(t)
+    elif kind == 'beanie':
+        out.append(ellipsoid((0, 0.0, top + 0.0), (0.52, 0.52, 0.4), M['hat']))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.08, location=(0, 0.0, top - 0.12))
+        t = bpy.context.active_object; t.data.materials.append(M['hat2']); smooth(t, 1); out.append(t)
+        out.append(fur(ellipsoid((0, 0.0, top + 0.46), (0.15, 0.15, 0.15), M['hat2']), 400, 0.05))
+    elif kind == 'sailor':
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.42, depth=0.22, location=(0, 0.0, top + 0.06))
+        c = bpy.context.active_object; c.data.materials.append(M['hat']); smooth(c, 1); out.append(c)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.44, depth=0.07, location=(0, 0.0, top + 0.0))
+        c2 = bpy.context.active_object; c2.data.materials.append(M['hat2']); smooth(c2, 1); out.append(c2)
+        out.append(box((0, 0.36, top - 0.04), (0.5, 0.18, 0.04), M['hat2'], bevel=0.02, rot=(0.25, 0, 0)))
+    elif kind == 'band':
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.84, minor_radius=0.07, location=(0, 0.04, hz + 0.32))
+        t = bpy.context.active_object; t.scale = (1.0, 0.95, 1.6); t.data.materials.append(M['hat']); smooth(t, 1); out.append(t)
+        out.append(ellipsoid((0.2, -0.82, hz + 0.3), (0.12, 0.05, 0.08), M['hat2']))
+    elif kind == 'crown':
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.4, depth=0.18, location=(0, 0.0, top + 0.06))
+        c = bpy.context.active_object; c.data.materials.append(M['crown']); out.append(c)
+        for i in range(8):
+            a = i * math.pi / 4
+            bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.09, depth=0.22, location=(math.cos(a) * 0.37, math.sin(a) * 0.37, top + 0.25))
+            k = bpy.context.active_object; k.data.materials.append(M['crown']); out.append(k)
+            out.append(ellipsoid((math.cos(a) * 0.37, math.sin(a) * 0.37, top + 0.38), (0.04, 0.04, 0.04), M['hat2']))
+        for i in range(4):
+            a = i * math.pi / 2 + 0.4
+            out.append(ellipsoid((math.cos(a) * 0.41, math.sin(a) * 0.41, top + 0.06), (0.05, 0.03, 0.05), M['hat2']))
+    return out
+
 def build(pose, M):
     bob, L, R, armL, armR, sq, sv = POSE[pose]
     flow = 0.0
@@ -240,8 +299,10 @@ def build(pose, M):
     head = ellipsoid((0, 0.04, hz), (0.86, 0.8, 0.78), M['fur'])
     parts.append(fur(head, 4200, 0.055))
     for side in (-1, 1):
-        parts.append(fur(ellipsoid((0.6 * side, 0.02, hz + 0.6), (0.27, 0.15, 0.27), M['fur']), 500, 0.04))
-        parts.append(ellipsoid((0.6 * side, 0.12, hz + 0.6), (0.16, 0.06, 0.16), M['tan']))
+        # kulaklar başın üst yanından dışarı taşar (eskiden başın içine gömülü görünüyordu)
+        ear = (0.6 * side, 0.0, hz + 0.76)
+        parts.append(fur(ellipsoid(ear, (0.29, 0.17, 0.29), M['fur'], rot=(0, 0.35 * side, 0)), 600, 0.04))
+        parts.append(ellipsoid((ear[0], 0.13, ear[2] - 0.01), (0.17, 0.06, 0.17), M['tan'], rot=(0, 0.35 * side, 0)))
     # yüz: ağız çevresi, burun, gözler, kaşlar
     parts.append(ellipsoid((0, 0.74, hz - 0.2), (0.36, 0.24, 0.26), M['tan']))
     # ağız çizgisi
@@ -253,6 +314,7 @@ def build(pose, M):
         parts.append(ellipsoid((0.3 * side, 0.8, hz + 0.14), (0.11, 0.08, 0.13), M['eye']))
         parts.append(ellipsoid((0.3 * side + 0.035, 0.875, hz + 0.19), (0.03, 0.015, 0.03), M['shine']))
         parts.append(ellipsoid((0.3 * side, 0.78, hz + 0.34), (0.11, 0.04, 0.03), M['fur2'], rot=(0, -0.2 * side, 0)))
+    parts.extend(hat(COSTUME.get('hat'), hz, M))
     # atkı
     bpy.ops.mesh.primitive_torus_add(major_radius=0.6, minor_radius=0.14, location=(0, 0, 1.3 + base))
     sc_ring = bpy.context.active_object; sc_ring.scale = (1.0, 0.92, 0.9)
@@ -296,16 +358,31 @@ def build(pose, M):
     # çanta sapı
     bpy.ops.mesh.primitive_torus_add(major_radius=0.12, minor_radius=0.025, location=(0, by - 0.02, bz + 0.42 * sq), rotation=(math.radians(90), 0, 0))
     hd = bpy.context.active_object; hd.data.materials.append(M['bag2']); smooth(hd, 1); parts.append(hd)
-    # bal kavanozu anahtarlık: zincir + kavanoz
-    kx, ky, kz = 0.33, by - 0.22, bz - 0.36 * sq
-    for k in range(3):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.025, minor_radius=0.007, location=(kx, ky, kz - k * 0.04), rotation=(math.radians(90), 0, math.radians(90 * (k % 2))))
+    # bal kavanozu anahtarlık: çantanın arkasındaki halkaya bağlı, harekete göre sallanır
+    # salınım: (yana, geriye) derece; koşuda adım fazıyla, zıplamada yukarı savrulur
+    if pose.startswith('r') and pose[1:].isdigit():
+        swx, swy = 24 * math.sin(flow), 14 * math.cos(2 * flow) + 6
+    else:
+        swx, swy = {'jump': (6, 22), 'fall': (-8, 55), 'land': (4, -12), 'crouch': (0, -4), 'slide': (10, 65)}.get(pose, (0, 0))
+    ax, ay = math.radians(swx), math.radians(swy)
+    dvec = Vector((math.sin(ax), -math.sin(ay) * math.cos(ax), -math.cos(ay) * math.cos(ax))).normalized()
+    anchor = Vector((0.33, by - 0.185, bz - 0.22 * sq))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.04, minor_radius=0.012, location=anchor, rotation=(0, math.radians(90), 0))
+    ring = bpy.context.active_object; ring.data.materials.append(M['gold']); parts.append(ring)
+    parts.append(box((anchor.x, anchor.y + 0.01, anchor.z + 0.035), (0.05, 0.02, 0.04), M['bag2'], bevel=0.01))  # perçinli tutamak
+    start = anchor + Vector((0, 0, -0.04))
+    for k in range(4):
+        c = start + dvec * (0.035 * k + 0.02)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.022, minor_radius=0.007, location=c,
+                                         rotation=(math.radians(90) + ay, 0, math.radians(90 * (k % 2))))
         ln = bpy.context.active_object; ln.data.materials.append(M['gold']); parts.append(ln)
-    jz = kz - 0.2
-    parts.append(ellipsoid((kx, ky, jz), (0.085, 0.08, 0.095), M['honey']))
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.065, depth=0.04, location=(kx, ky, jz + 0.1))
+    rot = (-ay, ax, 0)
+    lidc = start + dvec * 0.17
+    jarc = start + dvec * 0.27
+    parts.append(ellipsoid(jarc, (0.085, 0.08, 0.095), M['honey'], rot=rot))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.065, depth=0.04, location=lidc, rotation=rot)
     lid = bpy.context.active_object; lid.data.materials.append(M['bag']); smooth(lid, 0); parts.append(lid)
-    parts.append(ellipsoid((kx, ky - 0.075, jz - 0.005), (0.055, 0.012, 0.035), M['stitch']))
+    parts.append(ellipsoid(jarc + Vector((0, -0.075, 0)), (0.055, 0.012, 0.035), M['stitch'], rot=rot))
     # fermuar
     parts.append(box((0, by - 0.19, bz + 0.2 * sq), (0.7, 0.02, 0.025), M['zip'], bevel=0.005))
     parts.append(box((0.3, by - 0.21, bz + 0.17 * sq), (0.04, 0.02, 0.08), M['gold'], bevel=0.008))
@@ -343,18 +420,21 @@ for pose in POSES:
         'fur2': mat('fur2', (0.45, 0.22, 0.08), 0.72, 0.7, noise=0.18),
         'foot': mat('foot', (0.24, 0.11, 0.04), 0.8, 0.3, noise=0.1),
         'tan': mat('tan', (0.72, 0.5, 0.28), 0.7, 0.4),
-        'scarf': scarf_mat(),
-        'bag': mat('bag', (0.78, 0.07, 0.05), 0.42),
-        'bag2': mat('bag2', (0.55, 0.04, 0.03), 0.5),
+        'scarf': scarf_mat(*COSTUME['scarf']),
+        'bag': mat('bag', COSTUME['bag'], 0.42),
+        'bag2': mat('bag2', COSTUME['bag2'], 0.5),
+        'hat': mat('hat', COSTUME.get('hatc', ((0.5, 0.5, 0.5), (0.3, 0.3, 0.3)))[0], 0.55, 0.6),
+        'hat2': mat('hat2', COSTUME.get('hatc', ((0.5, 0.5, 0.5), (0.3, 0.3, 0.3)))[1], 0.5, 0.4),
+        'crown': mat('crown', (1.0, 0.78, 0.25), 0.25, metal=1.0),
         'gold': mat('gold', (1.0, 0.78, 0.25), 0.3, metal=1.0),
         'nose': mat('nose', (0.03, 0.02, 0.02), 0.18),
         'eye': mat('eye', (0.02, 0.015, 0.012), 0.08),
         'shine': mat('shine', (1, 1, 1), 0.1),
-        'scarf2': mat('scarf2', (0.95, 0.35, 0.02), 0.5, 0.5),
+        'scarf2': mat('scarf2', COSTUME['stripe'], 0.5, 0.5),
         'stitch': mat('stitch', (0.95, 0.88, 0.72), 0.7),
         'zip': mat('zip', (0.2, 0.18, 0.17), 0.4, metal=0.6),
-        'shoe': mat('shoe', (0.1, 0.38, 0.85), 0.45),
-        'sole': mat('sole', (0.95, 0.95, 0.93), 0.6),
+        'shoe': mat('shoe', COSTUME['shoe'], 0.45),
+        'sole': mat('sole', COSTUME['sole'], 0.6),
         'honey': mat('honey', (1.0, 0.55, 0.05), 0.15),
         'hexy': mat('hexy', (1.0, 0.65, 0.0), 0.5, 0.6),
     }
