@@ -4,6 +4,8 @@
 // step() çağırır, input() ile hareket gönderir ve view() çıktısını ekrana çizer.
 // Lite Wearable JS motoru için ES5 tarzı yazıldı (var, function).
 
+import Outfits from './outfits.js';
+
 var C = {
     CX: 233,
     HORIZON_Y: 150,
@@ -61,17 +63,8 @@ var TUT_GAP = 25;            // adımlar arası boş yol (kare)
 var TUT_READY = 60;          // "Hazırsın" yazısı (kare)
 
 // Ayı kareleri (common/bear_<ad>.png) ve boyutları
-// Koşu döngüsü 8 kare (r0..r7); ortak kırpma sayesinde gövdenin inip kalkması karede saklı
+// Koşu döngüsü 8 kare (r0..r7); ölçüler kostüm başına logic/bearmap.js'te
 var RUN_FRAMES = 8;
-var BEAR = {
-    r0: [84, 124], r1: [84, 124], r2: [84, 124], r3: [84, 124],
-    r4: [84, 124], r5: [84, 124], r6: [84, 124], r7: [84, 124],
-    crouch: [81, 98],
-    jump: [82, 126],
-    fall: [83, 123],
-    land: [88, 93],
-    slide: [95, 63]
-};
 
 // Nesne görselleri 9 boyutta önceden çizildi (common/<ad>_<i>.png)
 var BUCKETS = [0.2, 0.28, 0.38, 0.5, 0.62, 0.76, 0.9, 1.05, 1.2];
@@ -155,6 +148,7 @@ function newGame(opts) {
         spawnIn: 20,
         frame: 0,
         objs: [],
+        outfit: opts.outfit && Outfits.ready(opts.outfit) ? opts.outfit : 'classic',
         nJump: 0,            // günlük görevler için sayaçlar
         nSlide: 0,
         nPower: 0,
@@ -292,7 +286,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower'];
+    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -665,8 +659,9 @@ function view(s) {
         var rate = s.speed > 0.032 ? 1.25 : 1;
         key = 'r' + (Math.floor(s.frame * rate) % RUN_FRAMES);
     }
-    var bw = BEAR[key][0];
-    var bh = BEAR[key][1];
+    var bsz = Outfits.bearSize(s.outfit, key);
+    var bw = bsz[0];
+    var bh = bsz[1];
     var shadowW = 70 - Math.round(lift / 2);
 
     var items = [];
@@ -730,7 +725,7 @@ function view(s) {
     return {
         bg: '/common/bg_' + s.biome + '.png',
         bear: {
-            src: '/common/bear_' + key + '.png',
+            src: Outfits.dir(s.outfit) + 'bear_' + key + '.png',
             x: Math.round(s.px - bw / 2),
             y: C.GROUND_Y - bh + 8 - lift,
             w: bw,
@@ -760,7 +755,6 @@ function view(s) {
 
 export default {
     C: C,
-    BEAR: BEAR,
     createRng: createRng,
     newGame: newGame,
     input: input,

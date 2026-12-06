@@ -94,6 +94,20 @@
     <image show="{{u27.on}}" src="{{u27.src}}" style="left: {{u27.x}}px; top: {{u27.y}}px; width: {{u27.w}}px; height: {{u27.h}}px;"></image>
     <image show="{{u28.on}}" src="{{u28.src}}" style="left: {{u28.x}}px; top: {{u28.y}}px; width: {{u28.w}}px; height: {{u28.h}}px;"></image>
     <image show="{{u29.on}}" src="{{u29.src}}" style="left: {{u29.x}}px; top: {{u29.y}}px; width: {{u29.w}}px; height: {{u29.h}}px;"></image>
+    <image show="{{u30.on}}" src="{{u30.src}}" style="left: {{u30.x}}px; top: {{u30.y}}px; width: {{u30.w}}px; height: {{u30.h}}px;"></image>
+    <image show="{{u31.on}}" src="{{u31.src}}" style="left: {{u31.x}}px; top: {{u31.y}}px; width: {{u31.w}}px; height: {{u31.h}}px;"></image>
+    <image show="{{u32.on}}" src="{{u32.src}}" style="left: {{u32.x}}px; top: {{u32.y}}px; width: {{u32.w}}px; height: {{u32.h}}px;"></image>
+    <image show="{{u33.on}}" src="{{u33.src}}" style="left: {{u33.x}}px; top: {{u33.y}}px; width: {{u33.w}}px; height: {{u33.h}}px;"></image>
+    <image show="{{u34.on}}" src="{{u34.src}}" style="left: {{u34.x}}px; top: {{u34.y}}px; width: {{u34.w}}px; height: {{u34.h}}px;"></image>
+    <image show="{{u35.on}}" src="{{u35.src}}" style="left: {{u35.x}}px; top: {{u35.y}}px; width: {{u35.w}}px; height: {{u35.h}}px;"></image>
+    <image show="{{u36.on}}" src="{{u36.src}}" style="left: {{u36.x}}px; top: {{u36.y}}px; width: {{u36.w}}px; height: {{u36.h}}px;"></image>
+    <image show="{{u37.on}}" src="{{u37.src}}" style="left: {{u37.x}}px; top: {{u37.y}}px; width: {{u37.w}}px; height: {{u37.h}}px;"></image>
+    <image show="{{u38.on}}" src="{{u38.src}}" style="left: {{u38.x}}px; top: {{u38.y}}px; width: {{u38.w}}px; height: {{u38.h}}px;"></image>
+    <image show="{{u39.on}}" src="{{u39.src}}" style="left: {{u39.x}}px; top: {{u39.y}}px; width: {{u39.w}}px; height: {{u39.h}}px;"></image>
+    <image show="{{u40.on}}" src="{{u40.src}}" style="left: {{u40.x}}px; top: {{u40.y}}px; width: {{u40.w}}px; height: {{u40.h}}px;"></image>
+    <image show="{{u41.on}}" src="{{u41.src}}" style="left: {{u41.x}}px; top: {{u41.y}}px; width: {{u41.w}}px; height: {{u41.h}}px;"></image>
+    <image show="{{u42.on}}" src="{{u42.src}}" style="left: {{u42.x}}px; top: {{u42.y}}px; width: {{u42.w}}px; height: {{u42.h}}px;"></image>
+    <image show="{{u43.on}}" src="{{u43.src}}" style="left: {{u43.x}}px; top: {{u43.y}}px; width: {{u43.w}}px; height: {{u43.h}}px;"></image>
 
     <!-- dokunma alanları en üstte, saydam (ne yaptıkları logic/ui.js yerleşiminden gelir).
          Sayı logic/ui.js içindeki PILL_SLOTS ile aynı olmalı. -->
@@ -101,4 +115,5 @@
     <div class="pill" show="{{p1.on}}" onclick="onP1" style="left: {{p1.x}}px; top: {{p1.y}}px; width: {{p1.w}}px; height: {{p1.h}}px;"></div>
     <div class="pill" show="{{p2.on}}" onclick="onP2" style="left: {{p2.x}}px; top: {{p2.y}}px; width: {{p2.w}}px; height: {{p2.h}}px;"></div>
     <div class="pill" show="{{p3.on}}" onclick="onP3" style="left: {{p3.x}}px; top: {{p3.y}}px; width: {{p3.w}}px; height: {{p3.h}}px;"></div>
+    <div class="pill" show="{{p4.on}}" onclick="onP4" style="left: {{p4.x}}px; top: {{p4.y}}px; width: {{p4.w}}px; height: {{p4.h}}px;"></div>
 </stack>

@@ -35,7 +35,13 @@ test('çekirdeğin istediği her görsel common/ içinde var', () => {
   for (const n of ['rock', 'log', 'branch', 'honey', 'pu_shield', 'pu_magnet', 'pu_x2', 'tree_a', 'tree_b', 'tree_c']) {
     for (let i = 0; i < 9; i++) need.add(`${n}_${i}.png`);
   }
-  Object.keys(Core.BEAR).forEach((k) => need.add(`bear_${k}.png`));
+  // her paketlenmiş kostümün tüm kareleri ve menü görseli
+  const BM = require('./load-core.cjs')('bearmap.js');
+  for (const oid of Object.keys(BM.bear)) {
+    const pre = oid === 'classic' ? '' : `o/${oid}/`;
+    Object.keys(BM.bear[oid]).forEach((k) => need.add(`${pre}bear_${k}.png`));
+    need.add(`${pre}bear_menu.png`);
+  }
   ['bg_a', 'bg_b', 'bg_c', 'bees_0', 'bees_1', 'count_1', 'count_2', 'count_3', 'bear_menu',
     'hud_shield', 'hud_magnet', 'hud_x2'].forEach((n) => need.add(n + '.png'));
   const missing = [...need].filter((f) => !fs.existsSync(path.join(COMMON, f)));
@@ -55,9 +61,13 @@ test('her yazının iki dilde görseli ve ölçüsü var, ekran yerleşimleri yu
   }
   const big = { best: 999999, total: 99999, score: 999999, honey: 9999, runHoney: 999 };
   for (const lang of Strings.LANGS) {
-    for (const screen of ['menu', 'play', 'pause', 'over', 'settings']) {
+    for (const screen of ['menu', 'play', 'pause', 'over', 'settings', 'tasks', 'shop']) {
       for (const hasRun of [false, true]) {
-        const st = Object.assign({ screen, lang, hasRun, canRevive: true, msg: 'bees', vib: 'soft', tip: screen === 'play' ? 'slide' : '' }, big);
+        const tasks = [{ id: 'score', goal: 1800, prog: 900, reward: 30, done: 0 }, { id: 'honey_run', goal: 40, prog: 40, reward: 25, done: 1 },
+          { id: 'powers', goal: 6, prog: 0, reward: 25, done: 0 }];
+        const shop = { id: hasRun ? 'king' : 'forest', idx: 7, count: 8, price: 1000, owned: false, worn: false, afford: hasRun };
+        const st = Object.assign({ screen, lang, hasRun, canRevive: true, msg: 'bees', vib: 'soft', tip: screen === 'play' ? 'slide' : '',
+          streak: 99, pending: 3, tasks, shop, outfit: 'classic' }, big);
         const n = (function count() {
           // yerleşim sınırda kesmeden önce kaç görsel üretiyor?
           const L = Ui.layout(st); return L.sprites.length;

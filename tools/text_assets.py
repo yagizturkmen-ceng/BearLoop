@@ -21,6 +21,9 @@ STYLES = {
     'btnbig': (28, 'SemiBold', BTN, None),
     'btn':    (23, 'SemiBold', BTN, None),
     'btnsm':  (21, 'SemiBold', BTN, None),
+    'btnxs':  (18, 'SemiBold', BTN, None),
+    'task':   (18, 'SemiBold', BTN, None),
+    'name':   (26, 'SemiBold', (255, 255, 255), BROWN),
     'hint':   (17, 'Medium', (255, 240, 210), (60, 30, 5)),
     'label':  (20, 'SemiBold', (255, 240, 210), None),
     'tip':    (25, 'SemiBold', BTN, None),
@@ -28,7 +31,7 @@ STYLES = {
 # rakam sınıfı: (boyut, renk, kontur)
 DIGITS = {'hud': (34, (255, 255, 255), BROWN), 'big': (76, (255, 255, 255), BROWN),
           'small': (22, (255, 255, 255), None), 'tiny': (20, (255, 255, 255), None),
-          'gold': (21, (255, 210, 60), None)}
+          'gold': (21, (255, 210, 60), None), 'brown': (18, BTN, None), 'note': (15, (255, 255, 255), None)}
 
 def font(size, weight):
     f = ImageFont.truetype(FONT, size, layout_engine=ImageFont.Layout.BASIC)
@@ -59,7 +62,7 @@ def main():
     js = ("const fs=require('fs');let s=fs.readFileSync(process.argv[1],'utf8').replace('export default','module.exports =');"
           "const m={exports:{}};new Function('module',s)(m);console.log(JSON.stringify(m.exports));")
     S = json.loads(subprocess.check_output(['node', '-e', js, os.path.join(ROOT, 'logic', 'strings.js')]))
-    check_glyphs([t for lang in S['LANGS'] for t in S['TEXT'][lang].values()] + ['0123456789+'])
+    check_glyphs([t for lang in S['LANGS'] for t in S['TEXT'][lang].values()] + ['0123456789+/'])
     lbl = {}
     for lang in S['LANGS']:
         lbl[lang] = {}
@@ -72,9 +75,9 @@ def main():
     for cls, (size, col, stroke) in DIGITS.items():
         ws = {}
         h = 0
-        for ch in '0123456789+':
+        for ch in '0123456789+/':
             im = render(ch, size, 'SemiBold', col, stroke)
-            name = 'plus' if ch == '+' else ch
+            name = {'+': 'plus', '/': 'slash'}.get(ch, ch)
             im.save(os.path.join(OUT, '%s_%s.png' % (cls, name)), optimize=True)
             ws[name] = im.width
             h = max(h, im.height)
@@ -82,7 +85,7 @@ def main():
     with open(os.path.join(ROOT, 'logic', 'textmap.js'), 'w') as f:
         f.write('// BearLoop - yazı görsellerinin ölçüleri. tools/text_assets.py üretir, elle değiştirme.\n')
         f.write('export default ' + json.dumps({'lbl': lbl, 'dig': dig}, ensure_ascii=False, indent=1, sort_keys=True) + ';\n')
-    print('yazı görselleri:', sum(len(v) for v in lbl.values()), 'rakam:', 11 * len(DIGITS))
+    print('yazı görselleri:', sum(len(v) for v in lbl.values()), 'rakam:', 12 * len(DIGITS))
 
 if __name__ == '__main__':
     main()

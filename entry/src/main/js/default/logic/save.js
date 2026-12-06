@@ -13,6 +13,9 @@ function defaults() {
         honey: 0,            // biriken bal
         runs: 0,             // biten koşu sayısı
         tut: 0,              // 1: ilk açılış öğreticisi bitti
+        outfit: 'classic',   // giyili kostüm
+        owned: ['classic'],  // satın alınan kostümler
+        // daily: { day, list, streak, last, bonus } günlük görevler (logic/tasks.js yönetir)
         settings: {
             vib: 'on',       // on | soft | off
             lang: ''         // '' (saatin dili) | tr | en
@@ -51,6 +54,14 @@ function sanitize(o) {
     out.honey = toInt(o.honey);
     out.runs = toInt(o.runs);
     out.tut = o.tut ? 1 : 0;
+    var owned = Object.prototype.toString.call(o.owned) === '[object Array]' ? o.owned : [];
+    out.owned = ['classic'];
+    for (var i = 0; i < owned.length; i++) {
+        if (typeof owned[i] === 'string' && owned[i].length < 20 && out.owned.indexOf(owned[i]) < 0) {
+            out.owned.push(owned[i]);
+        }
+    }
+    out.outfit = typeof o.outfit === 'string' && out.owned.indexOf(o.outfit) >= 0 ? o.outfit : 'classic';
     var st = o.settings && typeof o.settings === 'object' ? o.settings : {};
     out.settings = {};
     for (k in st) {

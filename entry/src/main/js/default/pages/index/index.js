@@ -12,6 +12,8 @@ import Core from '../../logic/core.js';
 import Save from '../../logic/save.js';
 import Slots from '../../logic/slots.js';
 import Ui from '../../logic/ui.js';
+import Tasks from '../../logic/tasks.js';
+import Outfits from '../../logic/outfits.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -192,6 +194,8 @@ export default {
         this.treePool = Slots.create(Core.C.TREE_SLOTS);
         this.slotTmp = [];
         this.pillAct = [];
+        this.shopIdx = 0;
+        this.taskHoney = 0;
         this.lang = 'tr';
         this.ignoreTapUntil = 0;
         this.game = Core.newGame();
@@ -340,6 +344,9 @@ export default {
     onP3: function () {
         this.onPill(3);
     },
+    onP4: function () {
+        this.onPill(4);
+    },
     onPill: function (i) {
         var act = this.pillAct[i];
         this.cancelStart();
@@ -350,6 +357,17 @@ export default {
             if (this.state === 'menu' || this.state === 'over') {
                 this.startGame();
             }
+        } else if (act === 'tasks' || act === 'shop') {
+            if (act === 'shop') {
+                this.shopIdx = this.shopIndexOf(this.save.outfit);
+            }
+            this.setState(act);
+        } else if (act === 'prev' || act === 'next') {
+            var n = Outfits.available().length;
+            this.shopIdx = (this.shopIdx + (act === 'next' ? 1 : n - 1)) % n;
+            this.renderUi();
+        } else if (act === 'buy') {
+            this.buyOrWear();
         } else if (act === 'resume') {
             if (this.state === 'pause') {
                 this.resume();
@@ -378,13 +396,13 @@ export default {
 
     // Menüde: öğreticiyi yeniden oyna
     onTutorial: function () {
-        if (this.state !== 'menu') {
+        if (this.state !== 'menu' && this.state !== 'settings') {
             return;
         }
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         this.clearRun();
-        this.game = Core.newGame({ tutorial: true });
+        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit });
         this.message = '';
         this.play();
     },
@@ -393,7 +411,7 @@ export default {
         if (this.state !== 'play') {
             if (d === 'right' && this.state === 'menu') {
                 app.terminate();
-            } else if (d === 'right' && this.state === 'settings') {
+            } else if (d === 'right' && (this.state === 'settings' || this.state === 'tasks' || this.state === 'shop')) {
                 this.setState('menu');
             }
             return;
@@ -437,13 +455,13 @@ export default {
             swipeExit(st === 'menu');
         }
         this.state = st;
-        this.showPanel = st === 'menu' || st === 'over' || st === 'settings';
+        this.showPanel = st === 'menu' || st === 'over' || st === 'settings' || st === 'tasks' || st === 'shop';
         this.showSmall = st === 'pause';
         this.renderUi();
     },
     startGame: function () {
         this.clearRun();
-        this.game = Core.newGame({ tutorial: !this.save.tut });
+        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit });
         this.message = '';
         this.play();
     },
@@ -557,6 +575,13 @@ export default {
             this.message = g.overReason === 'bees' ? 'bees' : 'hit';
         }
         this.save.runs = (this.save.runs || 0) + 1;
+        // günlük görevler: bu koşunun sayaçları (görev ödülü toplam bala eklenir)
+        var tmp = { honey: 0, daily: this.save.daily };
+        var got = Tasks.apply(tmp, { score: g.score, honey: this.runHoney, jumps: g.nJump, slides: g.nSlide, powers: g.nPower },
+            Tasks.dayKey(new Date()));
+        this.save.daily = tmp.daily;
+        this.totalHoney += got.honey;
+        this.taskHoney = got.honey;
         this.saveAll();
         this.canRevive = !g.revived && this.totalHoney >= Core.C.REVIVE_COST;
         this.setState('over');
@@ -629,6 +654,39 @@ export default {
         this.renderUi();
     },
 
+    // ---------------- dükkân ----------------
+    shopIndexOf: function (id) {
+        var l = Outfits.available();
+        for (var i = 0; i < l.length; i++) {
+            if (l[i].id === id) {
+                return i;
+            }
+        }
+        return 0;
+    },
+    shopInfo: function () {
+        var l = Outfits.available();
+        var o = l[this.shopIdx % l.length];
+        var owned = this.save.owned.indexOf(o.id) >= 0;
+        return { id: o.id, idx: this.shopIdx % l.length, count: l.length, price: o.price, owned: owned,
+                 worn: this.save.outfit === o.id, afford: this.totalHoney >= o.price };
+    },
+    buyOrWear: function () {
+        var sh = this.shopInfo();
+        if (!sh.owned) {
+            if (!sh.afford) {
+                buzz(this.save.settings.vib, 'over');      // yetmiyor
+                return;
+            }
+            this.totalHoney -= sh.price;
+            this.save.owned.push(sh.id);
+        }
+        this.save.outfit = sh.id;
+        buzz(this.save.settings.vib, 'go');
+        this.saveAll();
+        this.renderUi();
+    },
+
     // Menü, skor, ipucu ve düğmeler: önceden çizilmiş yazı görselleri sabit yuvalara
     renderUi: function () {
         var h = this.hud || { score: 0, honey: 0, tip: '' };
@@ -644,11 +702,24 @@ export default {
             canRevive: this.canRevive,
             msg: this.message || 'hit',
             vib: this.save ? this.save.settings.vib : 'on',
-            tip: h.tip
+            tip: h.tip,
+            outfit: this.save ? this.save.outfit : 'classic'
         };
+        var extra = '';
+        if (this.save && (this.state === 'menu' || this.state === 'tasks')) {
+            var d = Tasks.refresh(this.save, Tasks.dayKey(new Date()));
+            st.streak = d.streak;
+            st.tasks = d.list;
+            st.pending = Tasks.pending(this.save, d.day);
+            extra = JSON.stringify(d);
+        }
+        if (this.save && this.state === 'shop') {
+            st.shop = this.shopInfo();
+            extra = JSON.stringify(st.shop);
+        }
         var i;
         var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
-            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib : '');
+            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit : '') + '|' + extra;
         if (sig === this.uiSig) {
             return;          // yalnızca değişince yeniden yerleştir
         }
