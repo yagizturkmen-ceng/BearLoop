@@ -143,14 +143,15 @@ DevEco Studio'da `index.hml` açıkken sağdaki **Previewer** panelini aç. Yuva
 
 ### 3. Saate yükleme (GT4)
 
-1. **Huawei geliştirici hesabı** aç ve DevEco Studio'da **File > Project Structure > Signing Configs** altında hesapla giriş yap. "Automatically generate signature" seçeneği hata ayıklama imzasını oluşturur.
-2. Saatin seri numarası/UDID'si imzaya eklenmeli. Huawei AppGallery Connect üzerinden bir hata ayıklama sertifikası ve profili oluşturup saatin UDID'sini ekleyebilirsin (DevEco'nun otomatik imzası da çoğu durumda bunu yapar).
-3. Saati telefondaki **Huawei Health** uygulamasına bağlı tut. Saatte **Ayarlar > Hakkında** bölümünde yazılım sürümüne art arda dokunarak geliştirici seçeneklerini aç, ardından **Developer options > HDC debugging / Wi-Fi debugging** seçeneğini etkinleştir.
-4. Saat ve bilgisayar aynı Wi-Fi ağında olsun. Saatin gösterdiği IP ve portu not al.
-5. DevEco Studio'da **Tools > Device Manager > Remote device (veya Connect via IP)** ile saati ekle.
-6. **Build > Build Hap(s)/APP(s) > Build Hap(s)** ile paketi üret, ardından üstteki cihaz listesinden saati seçip **Run** (yeşil ok) ile yükle.
+GT4 bir **Lite Wearable** saat: Wi-Fi'si ve HDC/Wi-Fi hata ayıklama menüsü yok, DevEco Studio'ya doğrudan bağlanmıyor. Yükleme telefon üzerinden yapılıyor ve bir **Android/Huawei telefon** gerekiyor (iPhone'daki Huawei Health üçüncü taraf saat uygulaması yüklemiyor).
 
-Not: Huawei menü adlarını ve debug yöntemini sürümler arasında değiştirebiliyor. Bir adım tutmazsa resmi rehbere bak: [HarmonyOS Wearable başlangıç rehberi](https://developer.huawei.com/consumer/en/multidevice/wearables/get-started/).
+1. **UDID'yi al:** Telefona **HUAWEI DevEco Assistant** uygulamasını kur, **Lite Wearable** sekmesinde **Connect**'e bas, Huawei Health ile saati eşleştir. Saatin UDID'si DevEco Assistant ekranında görünür ([resmi rehber](https://developer.huawei.com/consumer/en/doc/app/agc-help-add-device-0000001946142249)). Not: Uygulama bazı bölgelerin AppGallery'sinde listelenmiyor.
+2. **Cihazı kaydet:** AppGallery Connect'te **Kullanıcılar ve izinler > Cihaz yönetimi > Cihaz ekle** ile UDID'yi gir.
+3. **İmza:** AppGallery Connect'te hata ayıklama sertifikası ve bu cihazı içeren hata ayıklama profili oluştur. DevEco Studio'da **File > Project Structure > Signing Configs** altına bağla.
+4. **Paketi üret:** **Build > Build Hap(s)/APP(s) > Build Hap(s)**. İmzalı paket `build/outputs` altında oluşur.
+5. **Saate gönder:** İmzalı paketi telefona aktar, DevEco Assistant / Huawei Health üzerinden saate gönder.
+
+Bu bölüm gerçek GT4 üzerinde henüz uçtan uca denenmedi. Huawei menü adlarını sürümler arasında değiştirebiliyor.
 
 ## Testler
 
