@@ -32,7 +32,8 @@ function read(st, v, key) {
 function sanitize(o) {
     var st = fresh();
     if (o && typeof o === 'object') {
-        st.day = typeof o.day === 'string' && o.day.length < 12 ? o.day : '';
+        // gün anahtarı Tasks.dayKey'den sayı olarak gelir (20261206)
+        st.day = typeof o.day === 'number' || (typeof o.day === 'string' && o.day.length < 12) ? o.day : '';
         st.last = typeof o.last === 'number' && o.last >= 0 ? Math.floor(o.last) : -1;
         st.today = Math.max(0, Math.floor(Number(o.today) || 0));
         st.paid = Math.max(0, Math.min(DAY_MAX, Math.floor(Number(o.paid) || 0)));

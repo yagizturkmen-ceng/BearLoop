@@ -27,8 +27,16 @@ test('günlük sınır ve gün değişimi', () => {
 });
 
 test('bozuk kayıt onarılır', () => {
-  const st = Steps.sanitize({ day: 5, last: -3, today: 'x', paid: 999 });
+  const st = Steps.sanitize({ day: {}, last: -3, today: 'x', paid: 999 });
   assert.equal(st.last, -1);
   assert.equal(st.paid, Steps.DAY_MAX);
   assert.equal(st.day, '');
+});
+
+test('sayı gün anahtarı kayıttan geri gelince birikim sürer', () => {
+  let st = Steps.fresh();
+  Steps.read(st, 0, 20261206);
+  Steps.read(st, 150, 20261206);
+  st = Steps.sanitize(JSON.parse(JSON.stringify(st)));
+  assert.equal(Steps.read(st, 300, 20261206), 1);   // 150 + 150 = 300 adım
 });
