@@ -10,7 +10,6 @@
   "deviceConfig": {},
   "module": {
     "package": "com.yagiz.bearloop",
-    "name": ".MyApplication",
     "deviceType": [
       "liteWearable"
     ],
@@ -21,11 +20,13 @@
     },
     "abilities": [
       {
-        "name": "default",
+        "name": ".default",
+        "srcLanguage": "js",
+        "srcPath": "default",
         "icon": "$media:icon",
-        "label": "BearLoop",
-        "type": "page",
-        "visible": true
+        "description": "$string:app_desc",
+        "label": "$string:app_name",
+        "type": "page"
       }
     ],
     "js": [
@@ -33,17 +34,7 @@
         "pages": [
           "pages/index/index"
         ],
-        "name": "default"
-      }
-    ],
-    "reqPermissions": [
-      {
-        "name": "ohos.permission.ACCELEROMETER",
-        "reason": "Bilek indirilince oyunu duraklatmak için"
-      },
-      {
-        "name": "ohos.permission.ACTIVITY_MOTION",
-        "reason": "Gün içindeki adımlarınla bal kazanman için"
+        "name": ".default"
       }
     ]
   }

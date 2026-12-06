@@ -1,0 +1,41 @@
+name: watch-build
+on:
+  push:
+    branches: [main]
+    paths: ['entry/**', 'build-profile.json5', 'hvigor/**', '.github/workflows/watch-build.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System deps
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev
+      - name: HarmonyOS command line tools
+        uses: ErBWs/setup-ohos@v2
+        with:
+          version: 6.1.1.280
+          cache: true
+      - name: PATH
+        run: |
+          for p in "$HOME/ohos-sdk/command-line-tools/bin" "$HOME/ohos-sdk/command-line-tools/tool/node/bin"; do
+            [ -d "$p" ] && echo "$p" >> "$GITHUB_PATH"
+          done
+          [ -d "$HOME/ohos-sdk/command-line-tools/sdk" ] && echo "HOS_SDK_HOME=$HOME/ohos-sdk/command-line-tools/sdk" >> "$GITHUB_ENV"
+          true
+      - name: Dependencies
+        run: ohpm install --all
+      - name: Build (unsigned)
+        run: hvigorw assembleApp --mode project -p product=default -p buildMode=release --no-daemon --accept-license
+      - name: Collect
+        run: |
+          mkdir -p dist
+          cp build/outputs/default/*.app dist/ 2>/dev/null || true
+          find . -path ./node_modules -prune -o \( -name '*.app' -o -name '*.hap' -o -name '*.bin' \) -print
+          [ -d entry/build/default/intermediates/lite_source ] && (cd entry/build/default/intermediates && zip -qr "$GITHUB_WORKSPACE/dist/lite_source.zip" lite_source)
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bearloop-watch-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
