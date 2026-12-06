@@ -23,7 +23,8 @@ test('zorluk: iki kütük/dal arasında her zaman zıplayıp inecek zaman var (2
     let last = -1e9;
     run(seed, 4000, (g) => {
       g.objs.forEach((o) => {
-        if ((o.type === 'log' || o.type === 'branch') && !o.seen) {
+        // desenler ileriye (z<0) de dizer: yola çıktığı an sayılır
+        if ((o.type === 'log' || o.type === 'branch') && !o.seen && o.z >= 0) {
           o.seen = true;
           assert.ok(g.frame - last >= C.BIG_GAP, `tohum ${seed} kare ${g.frame}`);
           last = g.frame;
@@ -49,4 +50,21 @@ test('zorluk: ileride engeller daha sık gelir', () => {
     run(seed, 3000, (g) => { if (g.frame === 750) { early += n; n = 0; } g.objs.forEach((o) => { if (!o.cnt && o.type !== 'honey') { o.cnt = 1; n++; } }); if (g.frame === 3000) late += n * 750 / 2250; });
   }
   assert.ok(late > early * 1.3, `erken ${early}, geç ${late.toFixed(0)}`);
+});
+
+test('desenler: çıkıyorlar ve her sırada en az bir şerit boş (200 tohum)', () => {
+  let rows3 = 0, multi = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    run(seed, 3000, (g) => {
+      const rocks = g.objs.filter((o) => o.type === 'rock' && !o.done);
+      for (const a of rocks) {
+        const lanes = new Set(rocks.filter((b) => Math.abs(b.z - a.z) < 0.12).map((b) => b.lane));
+        assert.ok(lanes.size < 3, `tohum ${seed} kare ${g.frame}: üç şerit kapalı`);
+        if (lanes.size === 2) rows3++;
+      }
+      if (rocks.some((o) => o.z < -0.2)) multi++;   // ileriye dizilmiş desen
+    });
+  }
+  assert.ok(multi > 0, 'desen hiç çıkmadı');
+  assert.ok(rows3 > 0);
 });

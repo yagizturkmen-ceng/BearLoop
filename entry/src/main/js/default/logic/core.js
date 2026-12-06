@@ -36,6 +36,11 @@ var C = {
     COUNT_FRAMES: 15,        // geri sayımda her sayı ~0.6 sn (3-2-1)
     // Ekrandaki sabit görsel yuvaları: saat her karede öğe yaratmaz, bu yuvaları yeniden kullanır
     ITEM_SLOTS: 12,
+    PAT_FROM: 400,           // desenler bu kareden sonra
+    PAT_DZ: 0.32,            // desen içi en az z aralığı
+    PAT_REACT: 16,           // hızlıyken aralık = hız * bu kadar kare
+    PAT_JUMP_SLIDE: 0.55,    // kütükten dala en az aralık
+    PAT_JS_FRAMES: 30,       // zıplama (16) + iniş (3) + kayma hazırlığı
     TREE_SLOTS: 6,
     MARK_SLOTS: 8,
     SNAP_MAX: 3800           // yarım koşu metni (dosyaya tek yazımda en fazla 4 KB)
@@ -362,10 +367,10 @@ function step(s) {
 
     s.spawnIn--;
     if (s.spawnIn <= 0 && s.tut === 0) {
-        spawn(s);
+        var extraZ = spawn(s) || 0;                      // desen uzunluğu (z)
         var gapZ = C.GAP_START + (C.GAP_END - C.GAP_START) * level(s);
         var gap = Math.floor(gapZ / s.speed);
-        s.spawnIn = gap + Math.floor(rnd(s) * gap * 0.5);
+        s.spawnIn = gap + Math.floor(rnd(s) * gap * 0.5) + Math.ceil(extraZ / s.speed);
     }
 
     var mult = s.x2T > 0 ? 2 : 1;
@@ -542,10 +547,60 @@ function breather(s) {
 }
 
 // Nesne doğurma: desenler her zaman en az bir şeridi boş bırakır
+// Hazır engel desenleri: tek tek rastgele engellerin arasına karışır, ritim katar.
+// Hepsi geçilebilir: her sırada en az bir boş şerit, aralar tepki süresine göre açılır.
+// Dönüş: desenin z uzunluğu (sonraki doğum bu kadar ertelenir).
+function wall(s, gapLane, z) {
+    for (var l = -1; l <= 1; l++) {
+        if (l !== gapLane) {
+            add(s, { type: 'rock', lane: l, z: z, done: false });
+        }
+    }
+}
+function trail(s, lane, z, n) {
+    for (var i = 0; i < n; i++) {
+        add(s, { type: 'honey', lane: lane, z: z - i * 0.07, done: false });
+    }
+}
+function pattern(s) {
+    var p = Math.floor(rnd(s) * 4);
+    var dz = Math.max(C.PAT_DZ, s.speed * C.PAT_REACT);   // şerit değiştirme payı
+    var gapLane = Math.floor(rnd(s) * 3) - 1;
+    if (p === 0) {                                        // duvar: boşlukta bal
+        wall(s, gapLane, 0);
+        trail(s, gapLane, 0, 3);
+        return 0;
+    }
+    if (p === 1) {                                        // zikzak: boşluk komşu şeride kayar
+        var g2 = gapLane === 0 ? (rnd(s) < 0.5 ? -1 : 1) : 0;
+        wall(s, gapLane, 0);
+        wall(s, g2, -dz * 1.3);
+        trail(s, g2, -dz * 0.4, 3);
+        return dz * 1.3;
+    }
+    if (p === 2) {                                        // zıpla sonra kay
+        var d2 = Math.max(C.PAT_JUMP_SLIDE, s.speed * C.PAT_JS_FRAMES);
+        add(s, { type: 'log', lane: 0, z: 0, done: false });
+        add(s, { type: 'branch', lane: 0, z: -d2, done: false });
+        s.lastBig = s.frame + Math.ceil(d2 / s.speed);
+        return d2;
+    }
+    var a = rnd(s) < 0.5 ? -1 : 1;                        // slalom: tek kayalar sağa sola
+    add(s, { type: 'rock', lane: a, z: 0, done: false });
+    add(s, { type: 'rock', lane: 0, z: -dz, done: false });
+    add(s, { type: 'rock', lane: -a, z: -dz * 2, done: false });
+    trail(s, -a, -dz * 0.3, 2);
+    trail(s, a, -dz * 2.3, 2);
+    return dz * 2;
+}
+
 function spawn(s) {
     var r = rnd(s);
     var lane = Math.floor(rnd(s) * 3) - 1;
     var k = level(s);
+    if (s.frame > C.PAT_FROM && !breather(s) && s.frame - s.lastBig >= C.BIG_GAP && rnd(s) < 0.1 + 0.15 * k) {
+        return pattern(s);
+    }
     var pBig = s.frame > 120 ? 0.07 + 0.09 * k : 0;     // kütük ve dal ayrı ayrı
     var bigOk = s.frame - s.lastBig >= C.BIG_GAP;
     if (breather(s)) {
