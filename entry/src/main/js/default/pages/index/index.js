@@ -6,11 +6,41 @@ import vibrator from '@system.vibrator';
 import app from '@system.app';
 import brightness from '@system.brightness';
 import sensor from '@system.sensor';
+import file from '@system.file';
 import Core from '../../logic/core.js';
+import Save from '../../logic/save.js';
 
 var FRAME_MS = 40;           // ~25 fps
+// Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
+var SLOT = { a: 'internal://app/save_a.json', b: 'internal://app/save_b.json' };
+var RUN_FILE = 'internal://app/run.json';   // yarım kalan koşu
+var RUN_SAVE_FRAMES = 250;                  // koşu sırasında ~10 sn'de bir
+var START_DELAY_MS = 60;
 var BEST_KEY = 'bearloop_best';
 var TOTAL_KEY = 'bearloop_honey_total';
+
+function readText(uri, done) {
+    try {
+        file.readText({
+            uri: uri,
+            success: function (d) {
+                done(d && d.text ? d.text : '');
+            },
+            fail: function () {
+                done('');
+            }
+        });
+    } catch (e) {
+        done('');
+    }
+}
+function writeText(uri, text) {
+    try {
+        file.writeText({ uri: uri, text: text, fail: function () {} });
+    } catch (e) {
+        // dosya yazılamazsa eski anahtarlardaki yedek kalır
+    }
+}
 
 var WRIST_Z = 4;             // ekran yukarı bakmıyorsa (|z| < 4 m/s²) bilek inmiş sayılır
 var WRIST_SAMPLES = 3;       // 'normal' aralıkta ~0.6 sn üst üste
@@ -64,12 +94,15 @@ export default {
         items: [],
         trees: [],
         marks: [],
+        hasRun: false,
+        noRun: true,
         showCount: false,
         countSrc: '/common/count_3.png'
     },
 
     onInit: function () {
         this.timer = null;
+        this.startTimer = null;
         this.ignoreTapUntil = 0;
         this.game = Core.newGame();
         this.loadSaved();
@@ -79,6 +112,8 @@ export default {
         this.pause();
     },
     onDestroy: function () {
+        this.cancelStart();
+        this.saveRun();
         this.stopLoop();
         this.stopWrist();
         keepScreen(false);
@@ -87,26 +122,66 @@ export default {
     // ---------------- kayıt ----------------
     loadSaved: function () {
         var self = this;
+        this.save = Save.defaults();
+        readText(SLOT.a, function (ta) {
+            readText(SLOT.b, function (tb) {
+                if (ta || tb) {
+                    self.applySave(Save.pick(ta, tb));
+                } else {
+                    self.loadLegacy();
+                }
+            });
+        });
+        readText(RUN_FILE, function (t) {
+            self.runText = Core.restore(t) ? t : '';
+            self.setRun(!!self.runText);
+        });
+    },
+    // İlk sürümün ayrı anahtarlarından taşı
+    loadLegacy: function () {
+        var self = this;
         storage.get({
             key: BEST_KEY,
             default: '0',
-            success: function (v) {
-                var n = parseInt(v, 10);
-                self.best = isNaN(n) ? 0 : n;
-            }
-        });
-        storage.get({
-            key: TOTAL_KEY,
-            default: '0',
-            success: function (v) {
-                var n = parseInt(v, 10);
-                self.totalHoney = isNaN(n) ? 0 : n;
+            success: function (best) {
+                storage.get({
+                    key: TOTAL_KEY,
+                    default: '0',
+                    success: function (honey) {
+                        self.applySave(Save.fromLegacy(best, honey));
+                        self.saveAll();
+                    }
+                });
             }
         });
     },
+    applySave: function (sv) {
+        this.save = sv;
+        this.best = sv.best;
+        this.totalHoney = sv.honey;
+    },
     saveAll: function () {
+        this.save.best = this.best;
+        this.save.honey = this.totalHoney;
+        var w = Save.next(this.save);
+        writeText(SLOT[w.slot], w.text);
         storage.set({ key: BEST_KEY, value: String(this.best) });
         storage.set({ key: TOTAL_KEY, value: String(this.totalHoney) });
+    },
+    // Yarım kalan koşu: duraklatınca, kapanırken ve koşu sırasında arada bir
+    saveRun: function () {
+        if ((this.state === 'play' || this.state === 'pause') && !this.game.over) {
+            writeText(RUN_FILE, Core.snapshot(this.game));
+        }
+    },
+    clearRun: function () {
+        this.runText = '';
+        this.setRun(false);
+        writeText(RUN_FILE, '');
+    },
+    setRun: function (on) {
+        this.hasRun = on;
+        this.noRun = !on;
     },
 
     // ---------------- girişler ----------------
@@ -119,8 +194,40 @@ export default {
         } else if (this.state === 'pause') {
             this.resume();
         } else {
-            this.startGame();
+            this.queueStart();
         }
+    },
+    // Menüde ve oyun sonunda yeni koşu biraz bekletilir: aynı dokunuş bir düğmeye
+    // (devam et) denk geldiyse düğme bunu iptal eder, olay sırası ne olursa olsun.
+    queueStart: function () {
+        var self = this;
+        this.cancelStart();
+        this.startTimer = setTimeout(function () {
+            self.startTimer = null;
+            self.startGame();
+        }, START_DELAY_MS);
+    },
+    cancelStart: function () {
+        if (this.startTimer) {
+            clearTimeout(this.startTimer);
+            this.startTimer = null;
+        }
+    },
+    // Menüde: kapanmadan önceki koşuya 3-2-1 ile dön
+    onContinue: function () {
+        if (this.state !== 'menu' || !this.runText) {
+            return;
+        }
+        this.cancelStart();
+        this.ignoreTapUntil = Date.now() + 400;
+        var g = Core.restore(this.runText);
+        if (!g) {
+            this.clearRun();
+            return;
+        }
+        this.game = g;
+        this.message = '';
+        this.play();
     },
     onSwipe: function (e) {
         var d = e.direction;
@@ -147,6 +254,7 @@ export default {
         if (this.state !== 'over' || !this.canRevive) {
             return;
         }
+        this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         if (!Core.revive(this.game)) {
             return;
@@ -168,6 +276,7 @@ export default {
         this.isOver = st === 'over';
     },
     startGame: function () {
+        this.clearRun();
         this.game = Core.newGame();
         this.message = '';
         this.play();
@@ -188,6 +297,7 @@ export default {
         this.stopWrist();
         keepScreen(false);
         this.setState('pause');
+        this.saveRun();
     },
     // Dokununca 3-2-1 geri sayımla devam
     resume: function () {
@@ -240,6 +350,9 @@ export default {
     },
     tick: function () {
         this.handle(Core.step(this.game));
+        if (this.state === 'play' && this.game.frame % RUN_SAVE_FRAMES === 0 && this.game.count === 0) {
+            this.saveRun();
+        }
         this.render();
     },
 
@@ -258,6 +371,7 @@ export default {
         this.stopLoop();
         this.stopWrist();
         keepScreen(false);
+        this.clearRun();
         buzz();
         var g = this.game;
         this.runHoney = g.honey;
@@ -269,6 +383,7 @@ export default {
         } else {
             this.message = g.overReason === 'bees' ? 'Arılar yakaladı!' : 'Çarptın!';
         }
+        this.save.runs = (this.save.runs || 0) + 1;
         this.saveAll();
         this.canRevive = !g.revived && this.totalHoney >= Core.C.REVIVE_COST;
         this.setState('over');

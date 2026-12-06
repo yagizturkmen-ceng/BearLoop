@@ -1,0 +1,117 @@
+// BearLoop kayıt biçimi: saat ve Android aynı şemayı kullanır.
+// Bu dosya dosya/depolama API'si çağırmaz; yalnızca metni okur, onarır ve üretir.
+// Platform katmanı metni iki yuvaya (a/b) sırayla yazar; açılışta geçerli olan en yeni yuva seçilir.
+// Böylece yazma yarıda kesilse bile bir önceki kayıt sağlam kalır.
+
+var VERSION = 1;
+
+function defaults() {
+    return {
+        v: VERSION,
+        seq: 0,              // her yazmada artar, en yeni yuvayı belirler
+        best: 0,             // rekor skor
+        honey: 0,            // biriken bal
+        runs: 0,             // biten koşu sayısı
+        settings: {
+            vib: 'on'        // on | soft | off
+        }
+    };
+}
+
+function toInt(n) {
+    n = Math.floor(Number(n));
+    return isNaN(n) || n < 0 ? 0 : n;
+}
+
+// Eski sürümleri bugünkü şemaya taşır
+function migrate(o) {
+    if (!o.v) {
+        // v0: yalnızca ayrı anahtarlarda rekor ve toplam bal vardı
+        o = { v: 1, best: o.best, honey: o.honey };
+    }
+    return o;
+}
+
+// Bilinmeyen alanları korur (ileriki sürümler için), eksik/bozuk alanları düzeltir
+function sanitize(o) {
+    var d = defaults();
+    var out = {};
+    var k;
+    for (k in o) {
+        if (o.hasOwnProperty(k)) {
+            out[k] = o[k];
+        }
+    }
+    out.v = VERSION;
+    out.seq = toInt(o.seq);
+    out.best = toInt(o.best);
+    out.honey = toInt(o.honey);
+    out.runs = toInt(o.runs);
+    var st = o.settings && typeof o.settings === 'object' ? o.settings : {};
+    out.settings = {};
+    for (k in st) {
+        if (st.hasOwnProperty(k)) {
+            out.settings[k] = st[k];
+        }
+    }
+    for (k in d.settings) {
+        if (out.settings[k] === undefined) {
+            out.settings[k] = d.settings[k];
+        }
+    }
+    if (out.settings.vib !== 'on' && out.settings.vib !== 'soft' && out.settings.vib !== 'off') {
+        out.settings.vib = 'on';
+    }
+    return out;
+}
+
+// Metinden kayıt; bozuksa null
+function parse(text) {
+    if (!text) {
+        return null;
+    }
+    var o;
+    try {
+        o = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!o || typeof o !== 'object' || Object.prototype.toString.call(o) === '[object Array]') {
+        return null;
+    }
+    if (o.v > VERSION) {
+        // daha yeni bir sürümün kaydı: bildiğimiz alanları okuruz, gerisini koruruz
+        return sanitize(o);
+    }
+    return sanitize(migrate(o));
+}
+
+// İki yuvadan geçerli olan en yeniyi seçer; ikisi de yoksa varsayılan kayıt
+function pick(textA, textB) {
+    var a = parse(textA);
+    var b = parse(textB);
+    if (a && b) {
+        return a.seq >= b.seq ? a : b;
+    }
+    return a || b || defaults();
+}
+
+// Eski anahtarlardaki (bearloop_best, bearloop_honey_total) değerlerden kayıt
+function fromLegacy(best, honey) {
+    return sanitize(migrate({ best: best, honey: honey }));
+}
+
+// Yazmadan önce sırayı artırır; hangi yuvaya yazılacağını döner
+function next(save) {
+    save.seq = toInt(save.seq) + 1;
+    return { slot: save.seq % 2 === 1 ? 'a' : 'b', text: JSON.stringify(save) };
+}
+
+export default {
+    VERSION: VERSION,
+    defaults: defaults,
+    parse: parse,
+    pick: pick,
+    fromLegacy: fromLegacy,
+    next: next
+};

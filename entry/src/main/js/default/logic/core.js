@@ -57,6 +57,14 @@ function createRng(seed) {
         return x / 4294967296;
     };
 }
+// Oyun durumunun içinde saklanan LCG: kaydedilip geri yüklenebilir
+function rnd(s) {
+    if (s.rand) {
+        return s.rand();
+    }
+    s.rng = (s.rng * 1664525 + 1013904223) >>> 0;
+    return s.rng / 4294967296;
+}
 function scaleAt(z) {
     return 0.18 + 0.82 * z * z;
 }
@@ -89,10 +97,14 @@ function sprite(file, sizeKey, cx, footY, s) {
 }
 
 // ---------------- oyun durumu ----------------
+// opts.seed: aynı tohum + aynı girdiler = aynı koşu (iki platformda da)
+// opts.rand: testler için dışarıdan rastgele sayı fonksiyonu (kayda yazılmaz)
 function newGame(opts) {
     opts = opts || {};
+    var seed = (opts.seed >>> 0) || ((Math.floor(Math.random() * 4294967295) >>> 0) || 1);
     return {
-        rand: opts.rand || Math.random,
+        rand: opts.rand || null,
+        rng: seed,
         score: 0,
         honey: 0,
         lane: 0,
@@ -215,6 +227,41 @@ function countdown(s) {
     }
 }
 
+// ---------------- yarım kalan koşu ----------------
+// Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
+var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
+    'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived'];
+function snapshot(s) {
+    if (s.over) {
+        return '';
+    }
+    var o = { v: 1 };
+    for (var i = 0; i < SNAP_FIELDS.length; i++) {
+        o[SNAP_FIELDS[i]] = s[SNAP_FIELDS[i]];
+    }
+    return JSON.stringify(o);
+}
+function restore(text) {
+    var o;
+    try {
+        o = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!o || o.v !== 1 || typeof o.score !== 'number' || Object.prototype.toString.call(o.objs) !== '[object Array]') {
+        return null;
+    }
+    var s = newGame({ seed: o.rng });
+    for (var i = 0; i < SNAP_FIELDS.length; i++) {
+        var k = SNAP_FIELDS[i];
+        if (o[k] !== undefined && typeof o[k] === typeof s[k]) {
+            s[k] = o[k];
+        }
+    }
+    countdown(s);
+    return s;
+}
+
 // ---------------- bir kare ----------------
 function step(s) {
     var ev = [];
@@ -258,7 +305,7 @@ function step(s) {
     if (s.spawnIn <= 0) {
         spawn(s);
         var gap = Math.floor(0.55 / s.speed);
-        s.spawnIn = gap + Math.floor(s.rand() * gap * 0.6);
+        s.spawnIn = gap + Math.floor(rnd(s) * gap * 0.6);
     }
 
     var mult = s.x2T > 0 ? 2 : 1;
@@ -353,8 +400,8 @@ function activate(s, kind) {
 
 // Nesne doğurma: desenler her zaman en az bir şeridi boş bırakır
 function spawn(s) {
-    var r = s.rand();
-    var lane = Math.floor(s.rand() * 3) - 1;
+    var r = rnd(s);
+    var lane = Math.floor(rnd(s) * 3) - 1;
     var late = s.frame > 120;
     if (late && r < 0.12) {
         s.objs.push({ type: 'log', lane: 0, z: 0, done: false });
@@ -366,7 +413,7 @@ function spawn(s) {
     }
     if (r < 0.62) {
         s.objs.push({ type: 'rock', lane: lane, z: 0, done: false });
-        if (s.frame > 300 && s.rand() < 0.35) {
+        if (s.frame > 300 && rnd(s) < 0.35) {
             var other = lane === 1 ? -1 : lane + 1;
             s.objs.push({ type: 'rock', lane: other, z: 0, done: false });
         }
@@ -379,7 +426,7 @@ function spawn(s) {
         return;
     }
     var kinds = ['shield', 'magnet', 'x2'];
-    s.objs.push({ type: 'pu', kind: kinds[Math.floor(s.rand() * 3)], lane: lane, z: 0, done: false });
+    s.objs.push({ type: 'pu', kind: kinds[Math.floor(rnd(s) * 3)], lane: lane, z: 0, done: false });
 }
 
 // ---------------- çizim modeli ----------------
@@ -487,6 +534,8 @@ export default {
     step: step,
     revive: revive,
     countdown: countdown,
+    snapshot: snapshot,
+    restore: restore,
     view: view,
     scaleAt: scaleAt,
     yAt: yAt,

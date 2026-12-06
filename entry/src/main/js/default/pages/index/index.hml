@@ -37,12 +37,14 @@
     <div class="panel" if="{{isMenu}}">
         <image class="menu-bear" src="/common/bear_menu.png"></image>
         <text class="title">BearLoop</text>
-        <text class="hint">Sola / sağa kaydır: şerit</text>
-        <text class="hint">Dokun / yukarı: zıpla</text>
-        <text class="hint">Aşağı kaydır: kay</text>
-        <text class="hint">Uzun bas: duraklat</text>
+        <text class="hint" if="{{noRun}}">Sola / sağa kaydır: şerit</text>
+        <text class="hint" if="{{noRun}}">Dokun / yukarı: zıpla</text>
+        <text class="hint" if="{{noRun}}">Aşağı kaydır: kay</text>
+        <text class="hint" if="{{noRun}}">Uzun bas: duraklat</text>
+        <text class="revive" if="{{hasRun}}" onclick="onContinue">Kaldığın yerden devam</text>
+        <text class="hint" if="{{hasRun}}">ya da yeni koşu için dokun</text>
         <text class="best">Rekor {{best}} · Bal {{totalHoney}}</text>
-        <text class="start">Başlamak için dokun</text>
+        <text class="start" if="{{noRun}}">Başlamak için dokun</text>
     </div>
 
     <!-- duraklatma -->
