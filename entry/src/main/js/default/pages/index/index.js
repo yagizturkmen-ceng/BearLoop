@@ -18,6 +18,7 @@ import Outfits from '../../logic/outfits.js';
 import Power from '../../logic/power.js';
 import Progress from '../../logic/progress.js';
 import Perf from '../../logic/perf.js';
+import Steps from '../../logic/steps.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -208,12 +209,14 @@ export default {
         this.ticks = 0;
         this.perf = Perf.create(FRAME_MS);
         this.perfLow = false;
+        this.stepHoney = 0;
         this.game = Core.newGame();
         this.loadSaved();
         this.render();
     },
     onShow: function () {
         swipeExit(this.state === 'menu');
+        this.readSteps();
     },
     onHide: function () {
         this.pause();
@@ -501,6 +504,7 @@ export default {
         this.renderUi();
     },
     startGame: function () {
+        this.stepHoney = 0;      // menüdeki "adımlarından +N" yazısı bir kez görünür
         this.clearRun();
         this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus });
         this.message = '';
@@ -560,6 +564,42 @@ export default {
             // abone değilse sorun değil
         }
     },
+    // Adım sayacını bir kez oku, farkı bala çevir (sensör sürekli açık kalmaz)
+    readSteps: function () {
+        var self = this;
+        if (!this.save) {
+            return;
+        }
+        try {
+            sensor.subscribeStepCounter({
+                success: function (data) {
+                    try {
+                        sensor.unsubscribeStepCounter();
+                    } catch (e) {
+                        // sorun değil
+                    }
+                    self.addSteps(data.steps);
+                },
+                fail: function () {
+                    // izin yok ya da sensör yok: adım balı kapalı
+                }
+            });
+        } catch (e) {
+            // bu saatte adım sayacı yok
+        }
+    },
+    addSteps: function (v) {
+        var st = Steps.sanitize(this.save.steps);
+        var got = Steps.read(st, v, Tasks.dayKey(new Date()));
+        this.save.steps = st;
+        if (got > 0) {
+            this.totalHoney += got;
+            this.stepHoney += got;
+        }
+        this.saveAll();
+        this.renderUi();
+    },
+
     // Pil durumunu sor; cevap gelene kadar önceki değer geçerli
     checkBattery: function () {
         var self = this;
@@ -840,6 +880,7 @@ export default {
             close: !!h.close,
             mini: h.mini,
             bonus: this.save ? this.save.bonus : 0,
+            stepHoney: this.stepHoney,
             easy: this.save ? this.save.settings.easy : false,
             outfit: this.save ? this.save.outfit : 'classic',
             achNew: this.save ? this.save.achNew : 0
@@ -878,7 +919,7 @@ export default {
         }
         var i;
         var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
-            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0);
+            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0) + '|' + this.stepHoney;
         if (sig === this.uiSig) {
             return;          // yalnızca değişince yeniden yerleştir
         }

@@ -19,6 +19,7 @@ function defaults() {
         stats: { score: 0, honey: 0, jumps: 0, slides: 0, close: 0, powers: 0, bestHoney: 0 },
         ach: [],             // açılan başarımlar
         achNew: 0,           // henüz görülmemiş başarım sayısı (menüde rozet)
+        steps: null,         // adım → bal durumu (logic/steps.js)
         bonus: 0,            // kalıcı puan çarpanı seviyesi (0..10): 3 günlük görevin hepsi bitince +1
         up: { shield: 0, magnet: 0, x2: 0 },   // güç yükseltme seviyeleri (0..5)
         // daily: { day, list, streak, last, bonus } günlük görevler (logic/tasks.js yönetir)

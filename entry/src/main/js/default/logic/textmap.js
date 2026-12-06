@@ -480,6 +480,10 @@ export default {
     162,
     53
    ],
+   "steps_got": [
+    137,
+    28
+   ],
    "streak": [
     63,
     28
@@ -901,6 +905,10 @@ export default {
    "stats_title": [
     199,
     53
+   ],
+   "steps_got": [
+    113,
+    28
    ],
    "streak": [
     41,

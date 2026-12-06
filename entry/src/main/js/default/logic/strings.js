@@ -6,6 +6,7 @@
 
 var TEXT = {
     tr: {
+        steps_got: 'Adımlarından',
         m_slides: 'kez kay',
         m_jumps: 'kez zıpla',
         m_honey: 'bal topla',
@@ -113,6 +114,7 @@ var TEXT = {
         tip_ready: 'Hazırsın, koş!'
     },
     en: {
+        steps_got: 'From your steps',
         m_slides: 'slides',
         m_jumps: 'jumps',
         m_honey: 'honey',
@@ -222,6 +224,7 @@ var TEXT = {
 };
 
 var STYLE = {
+    steps_got: 'hint',
     m_slides: 'minil', m_jumps: 'minil', m_honey: 'minil', m_powers: 'minil', m_close: 'minil', mini_done: 'name', bonus: 'hint',
     tab_outfit: 'btnxs', tab_power: 'btnxs', pw_shield: 'task', pw_magnet: 'task', pw_x2: 'task', sec: 'desc', max: 'desc', stats_btn: 'btnsm', stats_title: 'title', ach_title: 'title', ach_btn: 'btnxs', st_runs: 'label', st_best: 'label', st_score: 'label', st_honey: 'label', st_jumps: 'label', st_slides: 'label', st_close: 'label', st_powers: 'label', a_first: 'task', a_s1k: 'task', a_s3k: 'task', a_s6k: 'task', a_h50: 'task', a_h1k: 'task', a_j500: 'task', a_sl300: 'task', a_c10: 'task', a_p50: 'task', a_o3: 'task', a_up5: 'task', d_first: 'desc', d_s1k: 'desc', d_s3k: 'desc', d_s6k: 'desc', d_h50: 'desc', d_h1k: 'desc', d_j500: 'desc', d_sl300: 'desc', d_c10: 'desc', d_p50: 'desc', d_o3: 'desc', d_up5: 'desc',
     logo: 'logo',

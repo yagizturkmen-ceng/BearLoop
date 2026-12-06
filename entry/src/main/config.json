@@ -40,6 +40,10 @@
       {
         "name": "ohos.permission.ACCELEROMETER",
         "reason": "Bilek indirilince oyunu duraklatmak için"
+      },
+      {
+        "name": "ohos.permission.ACTIVITY_MOTION",
+        "reason": "Gün içindeki adımlarınla bal kazanman için"
       }
     ]
   }

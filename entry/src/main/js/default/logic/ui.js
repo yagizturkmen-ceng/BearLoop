@@ -188,7 +188,9 @@ function layout(st) {
         } else {
             menuBear(sp, st.outfit, 180);
             center(sp, L, 'logo', 214);
-            if (st.streak > 0) {
+            if (st.stepHoney > 0) {
+                row([word(L, 'steps_got'), part(digits('gold', st.stepHoney, true)), icon(HONEY_ICON)], 256, 6, sp);
+            } else if (st.streak > 0) {
                 row([word(L, 'streak'), part(digits('small', st.streak)), word(L, 'days')], 256, 6, sp);
             } else {
                 center(sp, L, 'hint1', 256);
