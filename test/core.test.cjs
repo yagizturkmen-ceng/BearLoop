@@ -152,15 +152,26 @@ test('güç artırıcı alınca etkinleşir ve süresi biter', () => {
   assert.equal(Core.view(s).hud.magnet, false);
 });
 
-test('sahne her 700 puanda sabah -> sonbahar -> gece döner', () => {
+test('sahne her 700 puanda sabah -> sonbahar -> gece -> kış döner', () => {
   const s = quiet(game());
   s.score = C.BIOME_SCORE; Core.step(s);
   assert.equal(s.biome, 'b');
   s.score = C.BIOME_SCORE * 2; Core.step(s);
   assert.equal(s.biome, 'c');
   s.score = C.BIOME_SCORE * 3; Core.step(s);
+  assert.equal(s.biome, 'd');
+  s.score = C.BIOME_SCORE * 4; Core.step(s);
   assert.equal(s.biome, 'a');
   assert.equal(Core.view(s).bg, '/common/bg_a.png');
+});
+
+test('tema seçimi: koşu seçili sahneden başlar ve oradan döner', () => {
+  const s = Core.newGame({ seed: 4, theme: 'd' });
+  assert.equal(s.biome, 'd');
+  s.score = C.BIOME_SCORE; Core.step(s);
+  assert.equal(s.biome, 'a');
+  assert.equal(Core.newGame({ theme: 'x' }).biome, 'a');
+  assert.equal(Core.restore(Core.snapshot(Core.newGame({ seed: 2, theme: 'c' }))).theme, 2);
 });
 
 test('devam: yakın engeller temizlenir, kalkan verilir, yalnızca bir kez', () => {

@@ -26,7 +26,8 @@ function defaults() {
         settings: {
             vib: 'on',       // on | soft | off
             lang: '',        // '' (saatin dili) | tr | en
-            easy: false      // kolay mod
+            easy: false,     // kolay mod
+            theme: 'a'       // başlangıç sahnesi: a sabah, b sonbahar, c gece, d kış
         }
     };
 }
@@ -105,6 +106,9 @@ function sanitize(o) {
         out.settings.vib = 'on';
     }
     out.settings.easy = out.settings.easy === true;
+    if (['a', 'b', 'c', 'd'].indexOf(out.settings.theme) < 0) {
+        out.settings.theme = 'a';
+    }
     if (out.settings.lang !== 'tr' && out.settings.lang !== 'en') {
         out.settings.lang = '';
     }

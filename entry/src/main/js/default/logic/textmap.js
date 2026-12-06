@@ -392,6 +392,14 @@ export default {
     127,
     53
    ],
+   "pick": [
+    54,
+    37
+   ],
+   "picked": [
+    96,
+    31
+   ],
    "play": [
     60,
     37
@@ -524,6 +532,10 @@ export default {
     65,
     25
    ],
+   "tab_theme": [
+    62,
+    25
+   ],
    "tasks_btn": [
     53,
     25
@@ -531,6 +543,22 @@ export default {
    "tasks_title": [
     189,
     53
+   ],
+   "th_a": [
+    104,
+    39
+   ],
+   "th_b": [
+    102,
+    39
+   ],
+   "th_c": [
+    71,
+    39
+   ],
+   "th_d": [
+    89,
+    39
    ],
    "tip_hold": [
     136,
@@ -818,6 +846,14 @@ export default {
     200,
     53
    ],
+   "pick": [
+    47,
+    37
+   ],
+   "picked": [
+    59,
+    31
+   ],
    "play": [
     73,
     37
@@ -950,6 +986,10 @@ export default {
     60,
     25
    ],
+   "tab_theme": [
+    52,
+    25
+   ],
    "tasks_btn": [
     55,
     25
@@ -957,6 +997,22 @@ export default {
    "tasks_title": [
     276,
     53
+   ],
+   "th_a": [
+    81,
+    39
+   ],
+   "th_b": [
+    122,
+    39
+   ],
+   "th_c": [
+    67,
+    39
+   ],
+   "th_d": [
+    39,
+    39
    ],
    "tip_hold": [
     220,

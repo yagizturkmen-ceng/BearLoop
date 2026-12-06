@@ -201,6 +201,7 @@ export default {
         this.pillAct = [];
         this.shopIdx = 0;
         this.shopTab = 'outfit';
+        this.themeSel = 'a';
         this.achSel = 0;
         this.taskHoney = 0;
         this.lang = 'tr';
@@ -212,6 +213,9 @@ export default {
         this.stepHoney = 0;
         this.game = Core.newGame();
         this.loadSaved();
+        if (this.save && this.game.score === 0) {
+            this.game.biome = this.save.settings.theme;   // menünün arkasında seçili sahne
+        }
         this.render();
     },
     onShow: function () {
@@ -391,8 +395,20 @@ export default {
             this.renderUi();
         } else if (act === 'buy') {
             this.buyOrWear();
-        } else if (act === 'tab_outfit' || act === 'tab_power') {
-            this.shopTab = act === 'tab_power' ? 'power' : 'outfit';
+        } else if (act === 'tab_outfit' || act === 'tab_power' || act === 'tab_theme') {
+            this.shopTab = act.substring(4);
+            this.themeSel = this.save.settings.theme;
+            this.previewTheme(this.shopTab === 'theme' ? this.themeSel : this.save.settings.theme);
+            this.renderUi();
+        } else if (act === 'tprev' || act === 'tnext') {
+            var tl = Core.C.BIOMES;
+            this.themeSel = tl[(tl.indexOf(this.themeSel) + (act === 'tnext' ? 1 : tl.length - 1)) % tl.length];
+            this.previewTheme(this.themeSel);
+            this.renderUi();
+        } else if (act === 'tpick') {
+            this.save.settings.theme = this.themeSel;
+            buzz(this.vibMode(), 'go');
+            this.saveAll();
             this.renderUi();
         } else if (act.indexOf('up_') === 0) {
             this.buyUpgrade(act.substring(3));
@@ -443,7 +459,8 @@ export default {
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         this.clearRun();
-        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus });
+        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus,
+            theme: this.save.settings.theme });
         this.message = '';
         this.play();
     },
@@ -506,7 +523,8 @@ export default {
     startGame: function () {
         this.stepHoney = 0;      // menüdeki "adımlarından +N" yazısı bir kez görünür
         this.clearRun();
-        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus });
+        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus,
+            theme: this.save.settings.theme });
         this.message = '';
         this.play();
     },
@@ -850,8 +868,19 @@ export default {
         this.achSel = (this.achSel + d + n) % n;
         this.renderUi();
     },
+    // Menü arkasındaki sahneyi verilen temaya çevir (koşu yokken)
+    previewTheme: function (t) {
+        if (this.state === 'play' || this.state === 'pause' || !this.game) {
+            return;
+        }
+        this.game.biome = t;
+        this.render();
+    },
     // Geri: alt ekrandan bir üstüne
     goBack: function () {
+        if (this.state === 'shop' && this.save) {
+            this.previewTheme(this.save.settings.theme);
+        }
         if (this.state === 'ach') {
             this.setState('stats');
         } else if (this.state === 'stats') {
@@ -895,7 +924,11 @@ export default {
         }
         if (this.save && this.state === 'shop') {
             st.shopTab = this.shopTab;
-            if (this.shopTab === 'power') {
+            if (this.shopTab === 'theme') {
+                st.themeSel = this.themeSel;
+                st.theme = this.save.settings.theme;
+                extra = 't' + this.themeSel + st.theme;
+            } else if (this.shopTab === 'power') {
                 st.ups = this.upgradesInfo();
                 extra = 'p' + JSON.stringify(st.ups);
             } else {

@@ -13,7 +13,7 @@ var CX = 233;
 var HONEY_ICON = { src: '/common/honey_2.png', w: 18, h: 22 };
 // "bal peteği" düğme ve rozet görselleri (tools/ui_assets.py ile aynı ölçüler)
 var BTN_SHADOW = 6;
-var BTN = { c_xs: [98, 42], g_l: [270, 52], g_m: [250, 52], g_s: [220, 52], g_tip: [300, 50], c_l: [270, 48], c_m: [200, 44], c_s: [118, 42], c_n: [270, 42], g_n: [270, 42], c_t: [126, 38], g_t: [126, 38] };
+var BTN = { c_xs: [98, 42], g_l: [270, 52], g_m: [250, 52], g_s: [220, 52], g_tip: [300, 50], c_l: [270, 48], c_m: [200, 44], c_s: [118, 42], c_n: [270, 42], g_n: [270, 42], c_t: [126, 38], g_t: [126, 38], c_u: [106, 38], g_u: [106, 38] };
 var BADGE = { hud: [130, 48], honey: [78, 28], stat: [190, 34], line: [300, 30] };
 var STROKED = { hud: true, big: true, mini: true };   // konturlu rakamlar biraz sıkıştırılır
 
@@ -133,9 +133,11 @@ function menuRow(sp, pills, L, cy, pending, achNew) {
 }
 // Dükkân sekmeleri: Kostüm | Güçler
 function shopTabs(sp, pills, L, tab) {
-    button(sp, pills, L, 'tab_outfit', tab === 'power' ? 'c_t' : 'g_t', CX - 66, 98, 'tab_outfit');
-    button(sp, pills, L, 'tab_power', tab === 'power' ? 'g_t' : 'c_t', CX + 66, 98, 'tab_power');
+    button(sp, pills, L, 'tab_outfit', tab === 'outfit' ? 'g_u' : 'c_u', CX - 112, 98, 'tab_outfit');
+    button(sp, pills, L, 'tab_power', tab === 'power' ? 'g_u' : 'c_u', CX, 98, 'tab_power');
+    button(sp, pills, L, 'tab_theme', tab === 'theme' ? 'g_u' : 'c_u', CX + 112, 98, 'tab_theme');
 }
+var THEMES = ['a', 'b', 'c', 'd'];
 var PU_ICON = 43;   // pu_<tür>_6.png
 var STAT_ROWS = [['st_runs', 'runs'], ['st_best', 'best'], ['st_score', 'score'], ['st_honey', 'honey'],
     ['st_jumps', 'jumps'], ['st_slides', 'slides'], ['st_close', 'close'], ['st_powers', 'powers']];
@@ -221,6 +223,25 @@ function layout(st) {
             }
         }
         button(sp, pills, L, 'back', 'g_s', CX, 372, 'back');
+    } else if (st.screen === 'shop' && st.shopTab === 'theme') {
+        // arka plan seçili temayı gösterir (platform oyun sahnesini değiştirir)
+        var th = st.themeSel || 'a';
+        center(sp, L, 'shop_title', 58);
+        shopTabs(sp, pills, L, 'theme');
+        img(sp, 'arrow_l', 70, 212, 36, 42);
+        img(sp, 'arrow_r', 360, 212, 36, 42);
+        pills.push({ x: 56, y: 192, w: 64, h: 80, act: 'tprev' });
+        pills.push({ x: 346, y: 192, w: 64, h: 80, act: 'tnext' });
+        center(sp, L, 'th_' + th, 233);
+        for (var ti = 0; ti < THEMES.length; ti++) {
+            img(sp, THEMES[ti] === th ? 'dot_on' : 'dot_off', CX - 32 + ti * 16 + 3, 262, 10, 10);
+        }
+        if (th === st.theme) {
+            button(sp, pills, L, 'picked', 'c_m', CX, 330, '');
+        } else {
+            button(sp, pills, L, 'pick', 'g_s', CX, 330, 'tpick');
+        }
+        button(sp, pills, L, 'back', 'c_s', CX, 404, 'back');
     } else if (st.screen === 'shop' && st.shopTab === 'power') {
         center(sp, L, 'shop_title', 58);
         shopTabs(sp, pills, L, 'power');

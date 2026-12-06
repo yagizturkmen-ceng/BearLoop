@@ -36,7 +36,7 @@ var C = {
     REVIVE_SHIELD: 60,
     REVIVE_COST: 30,
     BIOME_SCORE: 700,
-    BIOMES: ['a', 'b', 'c'],
+    BIOMES: ['a', 'b', 'c', 'd'],   // sabah, sonbahar, gece, kış
     START_SPEED: 0.018,
     MAX_SPEED: 0.045,
     ACCEL: 0.000012,         // (eski doğrusal artış; testlerde tolerans)
@@ -155,6 +155,11 @@ var MINI = [
     { id: 'close', field: 'nClose', goal: 2 }
 ];
 
+function themeIndex(t) {
+    var i = C.BIOMES.indexOf(t);
+    return i < 0 ? 0 : i;
+}
+
 function newGame(opts) {
     opts = opts || {};
     var seed = (opts.seed >>> 0) || ((Math.floor(Math.random() * 4294967295) >>> 0) || 1);
@@ -195,7 +200,8 @@ function newGame(opts) {
         nextId: 1,           // her nesneye kalıcı numara: ekranda aynı yuvada kalsın
         markZ: [0.0, 0.25, 0.5, 0.75],
         treeZ: [0.05, 0.38, 0.71],
-        biome: 'a',
+        theme: themeIndex(opts.theme),   // başlangıç sahnesi (Dükkân > Tema)
+        biome: C.BIOMES[themeIndex(opts.theme)],
         over: false,
         overReason: '',
         revived: false,
@@ -330,7 +336,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose', 'up', 'bonus', 'scoreAcc', 'mini', 'miniShow', 'miniSeed'];
+    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose', 'up', 'bonus', 'scoreAcc', 'mini', 'miniShow', 'miniSeed', 'theme'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -405,7 +411,7 @@ function step(s) {
         s.x2T--;
     }
 
-    var biome = C.BIOMES[Math.floor(s.score / C.BIOME_SCORE) % 3];
+    var biome = C.BIOMES[(s.theme + Math.floor(s.score / C.BIOME_SCORE)) % C.BIOMES.length];
     if (biome !== s.biome) {
         s.biome = biome;
         ev.push('biome');

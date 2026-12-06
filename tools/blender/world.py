@@ -41,6 +41,11 @@ PAL = {
               sun_e=1.8, sun_dir=(0.5, 1.0, -0.6), grass=(0.05, 0.14, 0.09), grass2=(0.08, 0.20, 0.11),
               dirt=(0.36, 0.27, 0.21), mount=(0.07, 0.08, 0.18), tree='pine', leaf=(0.03, 0.12, 0.08),
               world_e=0.5, disc=(0.95, 0.95, 0.85), disc_pos=(60, 260, 80), clouds=0.15, stars=1),
+    # kış: karlı orman, soluk mavi gökyüzü
+    'd': dict(sky_top=(0.22, 0.40, 0.75), sky_hor=(0.80, 0.86, 0.95), fog=(0.78, 0.84, 0.93), sun=(1.0, 0.94, 0.86),
+              sun_e=2.4, sun_dir=(-0.45, 1.0, -0.40), grass=(0.70, 0.76, 0.86), grass2=(0.90, 0.93, 0.98),
+              dirt=(0.46, 0.36, 0.28), mount=(0.78, 0.84, 0.94), tree='pine', leaf=(0.07, 0.22, 0.13),
+              world_e=0.7, disc=(1.0, 0.97, 0.85), disc_pos=(25, 260, 40), clouds=0.6, stars=0, snow=1),
 }
 
 def reset():
@@ -85,6 +90,27 @@ def fogged(m, shader_out):
     nt.links.new(inv.outputs[0], mix.inputs[0]); nt.links.new(shader_out, mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2])
     out = nt.nodes.get('Material Output')
     nt.links.new(mix.outputs[0], out.inputs['Surface'])
+
+def mat_snowleaf(P):
+    # karlı çam: yukarı bakan yüzler kar, yanlar ve altlar koyu yeşil
+    m = bpy.data.materials.new('snowleaf'); m.use_nodes = True
+    nt = m.node_tree; p = nt.nodes['Principled BSDF']
+    geo = node(nt, 'ShaderNodeNewGeometry')
+    sep = node(nt, 'ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Normal'], sep.inputs[0])
+    nz = node(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6
+    add = node(nt, 'ShaderNodeMath'); add.operation = 'ADD'
+    mul = node(nt, 'ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 0.35
+    nt.links.new(nz.outputs['Fac'], mul.inputs[0])
+    nt.links.new(sep.outputs['Z'], add.inputs[0]); nt.links.new(mul.outputs[0], add.inputs[1])
+    rp = node(nt, 'ShaderNodeValToRGB'); rp.color_ramp.interpolation = 'CONSTANT'
+    g = P['leaf']
+    rp.color_ramp.elements[0].color = g + (1,); rp.color_ramp.elements[0].position = 0.0
+    rp.color_ramp.elements[1].color = (0.9, 0.94, 1.0, 1); rp.color_ramp.elements[1].position = 0.7
+    nt.links.new(add.outputs[0], rp.inputs['Fac'])
+    nt.links.new(rp.outputs['Color'], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = 0.8
+    fogged(m, p.outputs[0])
+    return m
 
 def mat_noise(name, c1, c2, scale=4.0, rough=0.9, detail=6, bump=0.3, extra=None):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -386,7 +412,7 @@ def build(biome):
     strip_l = terrain(-6.5, -ROAD_W - 0.1, 0.5, CREST, 20, 60, lambda x, y: ground_h(x, y) + 0.005, mg, 'strip_l')
     strip_r = terrain(ROAD_W + 0.1, 6.5, 0.5, CREST, 20, 60, lambda x, y: ground_h(x, y) + 0.005, mg, 'strip_r')
     mblade = mat_blade(P)
-    for st in (strip_l, strip_r):
+    for st in ((strip_l, strip_r) if not P.get('snow') else ()):
         st.data.materials.append(mblade)
         ps = st.modifiers.new('hair', 'PARTICLE_SYSTEM').particle_system.settings
         ps.type = 'HAIR'; ps.count = 14000; ps.hair_length = 0.07; ps.material = 2
@@ -405,7 +431,7 @@ def build(biome):
     if biome == 'c':
         flower_cols = [(0.6, 0.6, 0.8)]
     mf = [mat_flat('fl%d' % i, c, 0.6) for i, c in enumerate(flower_cols)]
-    for _ in range(140):
+    for _ in range(140 if not P.get('snow') else 0):
         side = rng.choice((-1, 1)); x = side * rng.uniform(ROAD_W + 0.25, 6.0); y = rng.uniform(1.0, CREST - 1)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.045, location=(x, y, ground_h(x, y) + 0.12))
         bpy.context.active_object.data.materials.append(rng.choice(mf))
@@ -414,6 +440,8 @@ def build(biome):
     mtrunk = mat_noise('trunk', (0.18, 0.11, 0.06), (0.32, 0.2, 0.11), scale=12)
     leaf2 = tuple(min(1, c * 1.45) for c in P['leaf'])
     mleaf = mat_noise('leaf', P['leaf'], leaf2, scale=3.5, detail=4, bump=0.5)
+    if P.get('snow'):
+        mleaf = mat_snowleaf(P)   # karlı dallar
     trees = []
     def place(x, y, size):
         z = ground_h(x, y) - 0.05
@@ -467,6 +495,26 @@ def build(biome):
             except Exception:
                 pass
 
+    if P.get('snow'):
+        # yol kenarında kar yığınları ve havada kar taneleri
+        msnow = mat_noise('drift', (0.86, 0.9, 0.96), (1.0, 1.0, 1.0), scale=3, bump=0.3)
+        for side in (-1, 1):
+            y = 1.2
+            while y < CREST:
+                x = side * (ROAD_W + rng.uniform(0.15, 0.5)); r = rng.uniform(0.18, 0.4)
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=r, location=(x, y, ground_h(x, y) - r * 0.45))
+                d = bpy.context.active_object; d.data.materials.append(msnow); d.scale = (1.6, 1.2, 0.55)
+                y += rng.uniform(0.6, 1.2) * (1 + y / 10.0)
+        mflake = mat_emit('flake', (1.0, 1.0, 1.0), 3)
+        for _ in range(90):
+            x = rng.uniform(-5, 5); y = rng.uniform(1.5, 14); z = ground_h(x, y) + rng.uniform(0.4, 2.6)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=6, ring_count=4, radius=rng.uniform(0.012, 0.022), location=(x, y, z))
+            f = bpy.context.active_object; f.data.materials.append(mflake)
+            try:
+                f.visible_shadow = False
+            except Exception:
+                pass
+
     if os.environ.get('DBG'):
         dg = bpy.context.evaluated_depsgraph_get()
         from collections import Counter
@@ -489,6 +537,8 @@ def tree_sprite(biome):
     mtrunk = mat_noise('trunk', (0.18, 0.11, 0.06), (0.32, 0.2, 0.11), scale=12)
     leaf2 = tuple(min(1, c * 1.6 + 0.04) for c in P['leaf'])
     mleaf = mat_noise('leaf', P['leaf'], leaf2, scale=3.5, detail=4, bump=0.5)
+    if P.get('snow'):
+        mleaf = mat_snowleaf(P)
     if P['tree'] == 'pine':
         parts = pine((0, 0, 0), 1.0, mleaf, mtrunk, rng)
         top = 2.3

@@ -56,7 +56,8 @@ def ring():
 # ad: (genişlik, yükseklik, altın mı)
 BUTTONS = {'c_xs': (98, 42, False), 'g_l': (270, 52, True), 'g_m': (250, 52, True), 'g_s': (220, 52, True), 'g_tip': (300, 50, True),
            'c_l': (270, 48, False), 'c_m': (200, 44, False), 'c_s': (118, 42, False),
-           'c_n': (270, 42, False), 'g_n': (270, 42, True), 'c_t': (126, 38, False), 'g_t': (126, 38, True)}
+           'c_n': (270, 42, False), 'g_n': (270, 42, True), 'c_t': (126, 38, False), 'g_t': (126, 38, True),
+           'c_u': (106, 38, False), 'g_u': (106, 38, True)}
 BADGES = {'hud': (130, 48, 170, 3), 'honey': (78, 28, 150, 0), 'stat': (190, 34, 200, 2), 'line': (300, 30, 200, 2)}
 
 def main():
