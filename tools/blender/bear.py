@@ -139,15 +139,15 @@ def box(loc, size, m, bevel=0.08, rot=(0, 0, 0)):
     o.data.materials.append(m); smooth(o, 0)
     return o
 
-def ribbon(side, base, sv, m, phase):
+def ribbon(side, base, sv, m, phase, flow=0.0):
     import bmesh
     me = bpy.data.meshes.new('rib'); o = bpy.data.objects.new('rib', me)
     bpy.context.collection.objects.link(o)
     bm = bmesh.new(); prev = None; N = 9
     for i in range(N):
         t = i / (N - 1)
-        wave = math.sin(t * 4.0 + sv * 1.7 + phase) * 0.1
-        lift = (0.45 * t) if sv == 2 else (-0.18 * t + 0.05 * math.sin(t * 6 + phase))
+        wave = math.sin(t * 4.0 + sv * 1.7 + phase - flow) * 0.1
+        lift = (0.45 * t) if sv == 2 else (-0.18 * t + 0.05 * math.sin(t * 6 + phase - flow) + 0.04 * t * math.sin(flow))
         c = Vector((0.36 * side + (0.5 * t + wave) * side, -0.5 - 0.55 * t - phase * 0.05, 1.22 + base + lift - phase * 0.08))
         w = 0.13 * (1 - 0.35 * t)
         v1 = bm.verts.new(c + Vector((0, 0, w))); v2 = bm.verts.new(c - Vector((0, 0, w)))
@@ -181,10 +181,26 @@ POSE = {
     'jump':  (0.35, (40, 110),      (30, 100),      -150, -150, 1.04,    2),
     'land':  (-0.26,(25, 80),       (22, 76),       -60,  -60,  0.82,    1),
     'slide': (-0.55,(70, 20),       (60, 30),       -95,  -95,  0.7,     2),
+    'fall':  (0.25, (22, 35),       (12, 45),       -130, -120, 1.02,    2),
 }
+# 8 karelik koşu döngüsü r0..r7: bacaklar karşılıklı, öne gelen bacağın dizi bükülür,
+# kollar bacaklara ters sallanır, gövde adım aralarında yükselip iner (ezilme/uzama)
+RUN_N = 8
+for _k in range(RUN_N):
+    _p = 2 * math.pi * _k / RUN_N
+    def _leg(ph):
+        sw = 40 * math.cos(ph)
+        kn = 18 + 95 * max(0.0, -math.sin(ph))
+        return (sw, kn)
+    _c2 = math.cos(_p) ** 2
+    POSE['r%d' % _k] = (0.02 + 0.09 * _c2, _leg(_p), _leg(_p + math.pi),
+                        -48 * math.cos(_p), 48 * math.cos(_p), 0.96 + 0.05 * _c2, ('flow', _p))
 
 def build(pose, M):
     bob, L, R, armL, armR, sq, sv = POSE[pose]
+    flow = 0.0
+    if isinstance(sv, tuple):
+        flow = sv[1]; sv = 0
     parts = []
     base = 0.0 + bob
     hip_z = 0.62 + base
@@ -243,8 +259,8 @@ def build(pose, M):
     sc_ring.data.materials.append(M['scarf']); smooth(sc_ring, 1); parts.append(sc_ring)
     # atkı uçları: yumuşak kumaş şerit, geriye ve yana dalgalanır
     side = 1 if sv != 1 else -1
-    parts.append(ribbon(side, base, sv, M['scarf'], 0.0))
-    parts.append(ribbon(side, base, sv, M['scarf'], 0.9))
+    parts.append(ribbon(side, base, sv, M['scarf'], 0.0, flow))
+    parts.append(ribbon(side, base, sv, M['scarf'], 0.9, flow))
     parts.append(ellipsoid((0.36 * side, -0.46, 1.25 + base), (0.16, 0.12, 0.14), M['scarf']))  # düğüm
     # atkı çizgileri (turuncu şerit)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.6, minor_radius=0.145, location=(0, 0, 1.3 + base))
