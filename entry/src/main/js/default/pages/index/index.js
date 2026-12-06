@@ -17,6 +17,7 @@ import Tasks from '../../logic/tasks.js';
 import Outfits from '../../logic/outfits.js';
 import Power from '../../logic/power.js';
 import Progress from '../../logic/progress.js';
+import Perf from '../../logic/perf.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -205,6 +206,8 @@ export default {
         this.ignoreTapUntil = 0;
         this.lowPower = false;
         this.ticks = 0;
+        this.perf = Perf.create(FRAME_MS);
+        this.perfLow = false;
         this.game = Core.newGame();
         this.loadSaved();
         this.render();
@@ -582,17 +585,24 @@ export default {
         }, FRAME_MS);
     },
     stopLoop: function () {
+        Perf.pause(this.perf);
         if (this.timer !== null) {
             clearInterval(this.timer);
             this.timer = null;
         }
     },
     tick: function () {
+        var pf = Perf.tick(this.perf, Date.now());
+        if (pf && pf.low !== this.perfLow) {
+            // yalnızca kalite değişince yaz (hilog / DevEco konsolunda görünür)
+            this.perfLow = pf.low;
+            console.info('BearLoop kare: ' + pf.avg + ' ms, ' + (pf.low ? 'düşük kalite' : 'normal'));
+        }
         this.handle(Core.step(this.game));
         if (this.state === 'play' && this.game.frame % RUN_SAVE_FRAMES === 0 && this.game.count === 0) {
             this.saveRun();
         }
-        if (this.state !== 'play' || Power.shouldRender(this.ticks++, this.lowPower)) {
+        if (this.state !== 'play' || Power.shouldRender(this.ticks++, this.lowPower || this.perf.low)) {
             this.render();
         }
     },

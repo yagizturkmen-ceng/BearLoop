@@ -116,3 +116,15 @@ test('arının altından kayılır, aynı şeritte koşan çarpar', () => {
   assert.equal(mk(false).over || mk(false).stumbleT > 0, true);
   assert.equal(mk(true).over, false);
 });
+
+const Perf = require('./load-core.cjs')('perf.js');
+test('kare bütçesi: iki yavaş pencereden sonra düşük kalite, hızlanınca geri', () => {
+  const p = Perf.create(40);
+  let t = 1000;
+  const run = (dt) => { let r = null; for (let i = 0; i <= Perf.WINDOW; i++) { t += dt; r = Perf.tick(p, t) || r; } return r; };
+  run(40); assert.equal(p.low, false);
+  run(60); assert.equal(p.low, false, 'tek yavaş pencere yetmez');
+  run(60); assert.equal(p.low, true);
+  Perf.pause(p); t += 5000; Perf.tick(p, t);   // duraklatma boşluğu sayılmaz
+  run(41); assert.equal(p.low, false);
+});
