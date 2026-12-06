@@ -12,6 +12,7 @@ function defaults() {
         best: 0,             // rekor skor
         honey: 0,            // biriken bal
         runs: 0,             // biten koşu sayısı
+        tut: 0,              // 1: ilk açılış öğreticisi bitti
         settings: {
             vib: 'on'        // on | soft | off
         }
@@ -27,7 +28,8 @@ function toInt(n) {
 function migrate(o) {
     if (!o.v) {
         // v0: yalnızca ayrı anahtarlarda rekor ve toplam bal vardı
-        o = { v: 1, best: o.best, honey: o.honey };
+        // daha önce oynamış biri öğreticiyi yeniden görmesin
+        o = { v: 1, best: o.best, honey: o.honey, tut: toInt(o.best) > 0 ? 1 : 0 };
     }
     return o;
 }
@@ -47,6 +49,7 @@ function sanitize(o) {
     out.best = toInt(o.best);
     out.honey = toInt(o.honey);
     out.runs = toInt(o.runs);
+    out.tut = o.tut ? 1 : 0;
     var st = o.settings && typeof o.settings === 'object' ? o.settings : {};
     out.settings = {};
     for (k in st) {

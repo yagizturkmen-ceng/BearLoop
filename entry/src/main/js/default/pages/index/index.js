@@ -90,6 +90,15 @@ function slotData(data) {
     return data;
 }
 
+// Öğretici ipuçları (çekirdek yalnızca anahtar verir)
+var TIPS = {
+    left: 'Sola kaydır',
+    jump: 'Dokun: zıpla',
+    slide: 'Aşağı kaydır: kay',
+    hold: 'Uzun bas: duraklat',
+    ready: 'Hazırsın, koş!'
+};
+
 // Bir yuvayı yalnızca değişen alanlarıyla güncelle
 function put(sl, it) {
     if (it.src !== undefined && sl.src !== it.src) {
@@ -144,7 +153,9 @@ export default {
         hasRun: false,
         noRun: true,
         showCount: false,
-        countSrc: '/common/count_3.png'
+        countSrc: '/common/count_3.png',
+        showTip: false,
+        tipText: ''
     }),
 
     onInit: function () {
@@ -284,6 +295,18 @@ export default {
         this.message = '';
         this.play();
     },
+    // Menüde: öğreticiyi yeniden oyna
+    onTutorial: function () {
+        if (this.state !== 'menu') {
+            return;
+        }
+        this.cancelStart();
+        this.ignoreTapUntil = Date.now() + 400;
+        this.clearRun();
+        this.game = Core.newGame({ tutorial: true });
+        this.message = '';
+        this.play();
+    },
     onSwipe: function (e) {
         var d = e.direction;
         if (this.state !== 'play') {
@@ -303,6 +326,9 @@ export default {
         }
     },
     onLongPress: function () {
+        if (this.state === 'play') {
+            this.send('hold');   // öğreticinin son adımı uzun basmayı öğretir
+        }
         this.pause();
     },
     onRevive: function () {
@@ -335,7 +361,7 @@ export default {
     },
     startGame: function () {
         this.clearRun();
-        this.game = Core.newGame();
+        this.game = Core.newGame({ tutorial: !this.save.tut });
         this.message = '';
         this.play();
     },
@@ -418,8 +444,11 @@ export default {
     handle: function (events) {
         for (var i = 0; i < events.length; i++) {
             var e = events[i];
-            if (e === 'stumble' || e === 'shieldBreak' || e === 'power') {
+            if (e === 'stumble' || e === 'shieldBreak' || e === 'power' || e === 'tip') {
                 buzz();
+            } else if (e === 'tutDone') {
+                this.save.tut = 1;
+                this.saveAll();
             } else if (e === 'gameover') {
                 this.finish();
             }
@@ -508,6 +537,10 @@ export default {
         this.hasShield = v.hud.shield;
         this.hasMagnet = v.hud.magnet;
         this.hasX2 = v.hud.x2;
+        this.showTip = v.hud.tip !== '';
+        if (this.showTip && this.tipText !== TIPS[v.hud.tip]) {
+            this.tipText = TIPS[v.hud.tip];
+        }
         this.showCount = v.hud.count > 0;
         if (this.showCount) {
             this.countSrc = '/common/count_' + v.hud.count + '.png';

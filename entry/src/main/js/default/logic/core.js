@@ -33,6 +33,20 @@ var C = {
     SNAP_MAX: 3800           // yarım koşu metni (dosyaya tek yazımda en fazla 4 KB)
 };
 
+// İlk açılış öğreticisi: oynarken öğretir. Her adımda engel gelir, durma noktasında
+// dünya donar, ipucu çıkar; oyuncu istenen hareketi yapınca devam eder.
+// Durma noktaları (stop) hareket hemen yapılınca engeli kesin geçecek yerde seçildi
+// (öğreticide hız sabit START_SPEED).
+var TUT = [
+    { tip: 'left', obj: { type: 'rock', lane: 0 }, stop: 0.70, need: 'left' },
+    { tip: 'jump', obj: { type: 'log', lane: 0 }, stop: 0.74, need: 'jump' },
+    { tip: 'slide', obj: { type: 'branch', lane: 0 }, stop: 0.80, need: 'slide' },
+    { tip: 'hold', obj: null, stop: 0, need: 'hold' },
+    { tip: 'ready', obj: null, stop: 0, need: '' }
+];
+var TUT_GAP = 25;            // adımlar arası boş yol (kare)
+var TUT_READY = 60;          // "Hazırsın" yazısı (kare)
+
 // Ayı kareleri (common/bear_<ad>.png) ve boyutları
 var BEAR = {
     run1: [76, 112],
@@ -104,6 +118,7 @@ function sprite(file, sizeKey, cx, footY, s) {
 // ---------------- oyun durumu ----------------
 // opts.seed: aynı tohum + aynı girdiler = aynı koşu (iki platformda da)
 // opts.rand: testler için dışarıdan rastgele sayı fonksiyonu (kayda yazılmaz)
+// opts.tutorial: koşu öğreticiyle başlar
 function newGame(opts) {
     opts = opts || {};
     var seed = (opts.seed >>> 0) || ((Math.floor(Math.random() * 4294967295) >>> 0) || 1);
@@ -131,16 +146,32 @@ function newGame(opts) {
         over: false,
         overReason: '',
         revived: false,
-        count: 0             // >0 iken 3-2-1 geri sayım: dünya durur, giriş yok sayılır
+        count: 0,            // >0 iken 3-2-1 geri sayım: dünya durur, giriş yok sayılır
+        tut: opts.tutorial ? 1 : 0,   // öğretici adımı (1..TUT.length), 0: kapalı
+        tutWait: false,      // durma noktasında hareket bekleniyor
+        tutT: opts.tutorial ? TUT_GAP : 0
     };
 }
 
 // ---------------- girişler ----------------
-// action: 'left' | 'right' | 'jump' | 'slide'. Dönen değer: olay listesi.
+// action: 'left' | 'right' | 'jump' | 'slide' | 'hold' (uzun basma). Dönen değer: olay listesi.
 function input(s, action) {
     var ev = [];
     if (s.over || s.count > 0) {
         return ev;
+    }
+    if (s.tut > 0) {
+        // öğreticide yalnızca beklenen hareket, yalnızca durma anında
+        var t = TUT[s.tut - 1];
+        if (!s.tutWait || action !== t.need) {
+            return ev;
+        }
+        s.tutWait = false;
+        ev.push('tipDone');
+        if (action === 'hold') {
+            nextTut(s, ev);
+            return ev;
+        }
     }
     if (action === 'left' || action === 'right') {
         moveLane(s, action === 'left' ? -1 : 1, ev);
@@ -236,7 +267,8 @@ function countdown(s) {
 // ---------------- yarım kalan koşu ----------------
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
-    'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId'];
+    'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
+    'tut', 'tutWait', 'tutT'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -289,8 +321,11 @@ function step(s) {
         }
         return ev;
     }
+    if (s.tut > 0 && stepTut(s, ev)) {
+        return ev;           // durma noktası: dünya donuk
+    }
     s.frame++;
-    if (s.speed < C.MAX_SPEED) {
+    if (s.speed < C.MAX_SPEED && s.tut === 0) {
         s.speed += C.ACCEL;
     }
     stepAction(s);
@@ -314,7 +349,7 @@ function step(s) {
     }
 
     s.spawnIn--;
-    if (s.spawnIn <= 0) {
+    if (s.spawnIn <= 0 && s.tut === 0) {
         spawn(s);
         var gap = Math.floor(0.55 / s.speed);
         s.spawnIn = gap + Math.floor(rnd(s) * gap * 0.6);
@@ -377,6 +412,76 @@ function step(s) {
         s.px = target;
     }
     return ev;
+}
+
+// ---------------- öğretici ----------------
+// Dünya donacaksa true döner
+function stepTut(s, ev) {
+    var t = TUT[s.tut - 1];
+    if (s.tutWait) {
+        return true;
+    }
+    if (t.obj) {
+        var o = null;
+        for (var i = 0; i < s.objs.length; i++) {
+            if (s.objs[i].tut) {
+                o = s.objs[i];
+            }
+        }
+        if (!o) {
+            // engel geçip gitti: kısa boşluktan sonra sonraki adım
+            if (s.tutT === -1) {
+                nextTut(s, ev);
+            } else if (--s.tutT <= 0) {
+                add(s, { type: t.obj.type, lane: t.obj.lane, z: 0, done: false, tut: true });
+                s.tutT = -1;
+            }
+        } else if (!o.tutHit && o.z + s.speed >= t.stop) {
+            o.z = t.stop;
+            o.tutHit = true;
+            s.tutWait = true;
+            ev.push('tip');
+            return true;
+        }
+        return false;
+    }
+    if (t.need === 'hold') {
+        if (--s.tutT <= 0) {
+            s.tutWait = true;
+            ev.push('tip');
+            return true;
+        }
+        return false;
+    }
+    // 'ready': kısa süre yazı, sonra gerçek koşu sıfırdan başlar
+    if (--s.tutT <= 0) {
+        s.tut = 0;
+        s.frame = 0;
+        s.score = 0;
+        s.honey = 0;
+        s.spawnIn = 20;
+        ev.push('tutDone');
+    }
+    return false;
+}
+function nextTut(s, ev) {
+    s.tut++;
+    if (s.tut > TUT.length) {
+        s.tut = 0;
+        return;
+    }
+    s.tutT = TUT[s.tut - 1].tip === 'ready' ? TUT_READY : TUT_GAP;
+}
+// Öğreticideki ipucu (platform metne ve oka çevirir); yoksa ''
+function tipOf(s) {
+    if (s.tut === 0) {
+        return '';
+    }
+    var t = TUT[s.tut - 1];
+    if (t.tip === 'ready') {
+        return 'ready';
+    }
+    return s.tutWait ? t.tip : '';
 }
 
 // Zıplama/kayma: hazırlık -> hava -> iniş -> koşu
@@ -552,7 +657,8 @@ function view(s) {
             shield: s.shieldT > 0,
             magnet: s.magnetT > 0,
             x2: s.x2T > 0,
-            count: s.count > 0 ? Math.ceil(s.count / C.COUNT_FRAMES) : 0
+            count: s.count > 0 ? Math.ceil(s.count / C.COUNT_FRAMES) : 0,
+            tip: tipOf(s)
         }
     };
 }
@@ -566,6 +672,7 @@ export default {
     step: step,
     revive: revive,
     countdown: countdown,
+    TUT: TUT,
     snapshot: snapshot,
     restore: restore,
     view: view,

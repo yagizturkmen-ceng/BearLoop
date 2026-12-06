@@ -53,6 +53,9 @@
     <image class="hud hud-magnet" show="{{hasMagnet}}" src="/common/hud_magnet.png"></image>
     <image class="hud hud-x2" show="{{hasX2}}" src="/common/hud_x2.png"></image>
 
+    <!-- öğretici ipucu -->
+    <text class="tip" show="{{showTip}}">{{tipText}}</text>
+
     <!-- devam etmeden önce 3-2-1 -->
     <image class="count" show="{{showCount}}" src="{{countSrc}}"></image>
 
@@ -60,10 +63,9 @@
     <div class="panel" if="{{isMenu}}">
         <image class="menu-bear" src="/common/bear_menu.png"></image>
         <text class="title">BearLoop</text>
-        <text class="hint" if="{{noRun}}">Sola / sağa kaydır: şerit</text>
-        <text class="hint" if="{{noRun}}">Dokun / yukarı: zıpla</text>
-        <text class="hint" if="{{noRun}}">Aşağı kaydır: kay</text>
-        <text class="hint" if="{{noRun}}">Uzun bas: duraklat</text>
+        <text class="hint" if="{{noRun}}">Kaydır: şerit · Dokun: zıpla</text>
+        <text class="hint" if="{{noRun}}">Aşağı: kay · Uzun bas: dur</text>
+        <text class="revive" if="{{noRun}}" onclick="onTutorial">Nasıl oynanır?</text>
         <text class="revive" if="{{hasRun}}" onclick="onContinue">Kaldığın yerden devam</text>
         <text class="hint" if="{{hasRun}}">ya da yeni koşu için dokun</text>
         <text class="best">Rekor {{best}} · Bal {{totalHoney}}</text>

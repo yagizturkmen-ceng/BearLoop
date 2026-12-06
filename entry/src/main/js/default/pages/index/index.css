@@ -60,6 +60,18 @@
     text-align: center;
     color: #ffc21a;
 }
+.tip {
+    left: 63px;
+    top: 150px;
+    width: 340px;
+    height: 48px;
+    border-radius: 24px;
+    background-color: #000000;
+    opacity: 0.8;
+    font-size: 28px;
+    text-align: center;
+    color: #ffc21a;
+}
 .count {
     left: 173px;
     top: 140px;

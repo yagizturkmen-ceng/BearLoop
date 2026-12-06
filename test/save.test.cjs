@@ -78,3 +78,12 @@ test('aynı tohum + aynı girdiler = aynı koşu', () => {
   };
   assert.equal(run(), run());
 });
+
+test('kayıt: öğretici bayrağı (eski oyuncu atlar, yeni oyuncu görür)', () => {
+  assert.equal(Save.defaults().tut, 0);
+  assert.equal(Save.fromLegacy('250', '9').tut, 1);
+  assert.equal(Save.fromLegacy('0', '0').tut, 0);
+  const s = Save.defaults(); s.tut = 1;
+  assert.equal(Save.parse(Save.next(s).text).tut, 1);
+  assert.equal(Save.parse(JSON.stringify({ v: 1, tut: 'evet' })).tut, 1);
+});
