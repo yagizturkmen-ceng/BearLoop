@@ -1,8 +1,9 @@
 # BearLoop - uygulama ikonu (gece sahnesi + 3D ayı + Fredoka yazı). Patron onayladı.
-# Kullanım: python tools/icon.py  (Blender ayı karesi /home/user/blender/frames/run1_front.png gerekir)
+# Kullanım: python tools/icon.py  (Blender ayı karesi tools/blender/frames/run1_front.png gerekir)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import random, numpy as np
-B='/home/user/blender/'; C='/home/user/rbr/entry/src/main/js/default/common/'
+import os, random, numpy as np
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+B=os.path.join(ROOT,'tools','blender')+os.sep; C=os.path.join(ROOT,'entry','src','main','js','default','common')+os.sep
 S=1024; TY=812; FS=150
 bg=Image.open(C+'bg_c.png').convert('RGBA')
 im=bg.crop((40,20,426,406)).resize((S,S),Image.LANCZOS).filter(ImageFilter.GaussianBlur(3))
@@ -25,7 +26,7 @@ im.alpha_composite(bear,(bx,by))
 vig=Image.new('L',(S,S),0); ImageDraw.Draw(vig).ellipse([-120,-120,S+120,S+120],fill=255); vig=vig.filter(ImageFilter.GaussianBlur(120))
 im=Image.composite(im,Image.new('RGBA',(S,S),(5,8,30,255)),vig)
 band=Image.new('RGBA',(S,S)); ImageDraw.Draw(band).rectangle([0,TY-90,S,S],fill=(10,12,40,190)); im.alpha_composite(band.filter(ImageFilter.GaussianBlur(30)))
-F=ImageFont.truetype('/home/user/rbr/tools/fonts/Fredoka-TR.ttf',FS); F.set_variation_by_name('Bold')
+F=ImageFont.truetype(os.path.join(ROOT,'tools','fonts','Fredoka-TR.ttf'),FS); F.set_variation_by_name('Bold')
 txt=Image.new('RGBA',(S,S)); ImageDraw.Draw(txt).text((S/2+5,TY+9),'BearLoop',font=F,fill=(30,15,0,200),anchor='mm',stroke_width=15,stroke_fill=(30,15,0,200))
 im.alpha_composite(txt.filter(ImageFilter.GaussianBlur(8)))
 txt=Image.new('RGBA',(S,S)); ImageDraw.Draw(txt).text((S/2,TY),'BearLoop',font=F,fill=(255,194,26),anchor='mm',stroke_width=13,stroke_fill=(74,42,16))
