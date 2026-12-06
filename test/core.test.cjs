@@ -217,3 +217,41 @@ test('oyun bitince girişler ve kareler durumu değiştirmez', () => {
   assert.equal(s.frame, frame);
   assert.equal(s.lane, lane);
 });
+
+test('geri sayım: 3-2-1 boyunca dünya durur, giriş yok sayılır, sonra devam', () => {
+  const s = quiet(game());
+  s.objs.push(obj('rock', 1, 0.4));
+  Core.countdown(s);
+  assert.equal(Core.view(s).hud.count, 3);
+  const frame = s.frame, z = s.objs[0].z;
+  const events = [];
+  for (let i = 0; i < 3 * C.COUNT_FRAMES; i++) {
+    assert.deepEqual(Core.input(s, 'left').length, 0);
+    events.push(...Core.step(s));
+    if (i === C.COUNT_FRAMES) assert.equal(Core.view(s).hud.count, 2);
+  }
+  assert.equal(s.lane, 0, 'geri sayımda şerit değişmez');
+  assert.equal(s.frame, frame, 'geri sayımda kare ilerlemez');
+  assert.equal(s.objs[0].z, z, 'geri sayımda nesneler yaklaşmaz');
+  assert.equal(events.filter(e => e === 'tick').length, 2);
+  assert.equal(events[events.length - 1], 'go');
+  assert.equal(Core.view(s).hud.count, 0);
+  Core.step(s);
+  assert.equal(s.frame, frame + 1);
+  Core.input(s, 'left');
+  assert.equal(s.lane, -1);
+});
+
+test('devam ettikten sonra da 3-2-1 sayılır', () => {
+  const s = quiet(game());
+  s.over = true;
+  assert.equal(Core.revive(s), true);
+  assert.equal(Core.view(s).hud.count, 3);
+});
+
+test('oyun bitmişken geri sayım başlamaz', () => {
+  const s = quiet(game());
+  s.over = true;
+  Core.countdown(s);
+  assert.equal(s.count, 0);
+});

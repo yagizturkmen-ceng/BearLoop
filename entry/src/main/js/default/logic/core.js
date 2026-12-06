@@ -24,7 +24,8 @@ var C = {
     BIOMES: ['a', 'b', 'c'],
     START_SPEED: 0.018,
     MAX_SPEED: 0.045,
-    ACCEL: 0.000012
+    ACCEL: 0.000012,
+    COUNT_FRAMES: 15         // geri sayımda her sayı ~0.6 sn (3-2-1)
 };
 
 // Ayı kareleri (common/bear_<ad>.png) ve boyutları
@@ -111,7 +112,8 @@ function newGame(opts) {
         biome: 'a',
         over: false,
         overReason: '',
-        revived: false
+        revived: false,
+        count: 0             // >0 iken 3-2-1 geri sayım: dünya durur, giriş yok sayılır
     };
 }
 
@@ -119,7 +121,7 @@ function newGame(opts) {
 // action: 'left' | 'right' | 'jump' | 'slide'. Dönen değer: olay listesi.
 function input(s, action) {
     var ev = [];
-    if (s.over) {
+    if (s.over || s.count > 0) {
         return ev;
     }
     if (action === 'left' || action === 'right') {
@@ -202,13 +204,30 @@ function revive(s) {
     s.stumbleT = 0;
     s.act = 'run';
     s.actT = 0;
+    countdown(s);
     return true;
+}
+
+// Duraklatmadan ya da devam etmeden sonra 3-2-1 geri sayımı başlatır
+function countdown(s) {
+    if (!s.over) {
+        s.count = 3 * C.COUNT_FRAMES;
+    }
 }
 
 // ---------------- bir kare ----------------
 function step(s) {
     var ev = [];
     if (s.over) {
+        return ev;
+    }
+    if (s.count > 0) {
+        s.count--;
+        if (s.count === 0) {
+            ev.push('go');
+        } else if (s.count % C.COUNT_FRAMES === 0) {
+            ev.push('tick');
+        }
         return ev;
     }
     s.frame++;
@@ -453,7 +472,8 @@ function view(s) {
             honey: s.honey,
             shield: s.shieldT > 0,
             magnet: s.magnetT > 0,
-            x2: s.x2T > 0
+            x2: s.x2T > 0,
+            count: s.count > 0 ? Math.ceil(s.count / C.COUNT_FRAMES) : 0
         }
     };
 }
@@ -466,6 +486,7 @@ export default {
     input: input,
     step: step,
     revive: revive,
+    countdown: countdown,
     view: view,
     scaleAt: scaleAt,
     yAt: yAt,

@@ -35,6 +35,12 @@
         ],
         "name": "default"
       }
+    ],
+    "reqPermissions": [
+      {
+        "name": "ohos.permission.ACCELEROMETER",
+        "reason": "Bilek indirilince oyunu duraklatmak için"
+      }
     ]
   }
 }

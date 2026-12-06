@@ -4,11 +4,25 @@
 import storage from '@system.storage';
 import vibrator from '@system.vibrator';
 import app from '@system.app';
+import brightness from '@system.brightness';
+import sensor from '@system.sensor';
 import Core from '../../logic/core.js';
 
 var FRAME_MS = 40;           // ~25 fps
 var BEST_KEY = 'bearloop_best';
 var TOTAL_KEY = 'bearloop_honey_total';
+
+var WRIST_Z = 4;             // ekran yukarı bakmıyorsa (|z| < 4 m/s²) bilek inmiş sayılır
+var WRIST_SAMPLES = 3;       // 'normal' aralıkta ~0.6 sn üst üste
+
+// Koşu sırasında ekran kararmasın; menüde ve duraklatmada normale dön
+function keepScreen(on) {
+    try {
+        brightness.setKeepScreenOn({ keepScreenOn: on });
+    } catch (e) {
+        // desteklenmiyorsa sessizce geç
+    }
+}
 
 function buzz() {
     try {
@@ -49,7 +63,9 @@ export default {
         hasX2: false,
         items: [],
         trees: [],
-        marks: []
+        marks: [],
+        showCount: false,
+        countSrc: '/common/count_3.png'
     },
 
     onInit: function () {
@@ -59,8 +75,13 @@ export default {
         this.loadSaved();
         this.render();
     },
+    onHide: function () {
+        this.pause();
+    },
     onDestroy: function () {
         this.stopLoop();
+        this.stopWrist();
+        keepScreen(false);
     },
 
     // ---------------- kayıt ----------------
@@ -120,10 +141,7 @@ export default {
         }
     },
     onLongPress: function () {
-        if (this.state === 'play') {
-            this.stopLoop();
-            this.setState('pause');
-        }
+        this.pause();
     },
     onRevive: function () {
         if (this.state !== 'over' || !this.canRevive) {
@@ -135,8 +153,7 @@ export default {
         }
         this.totalHoney -= Core.C.REVIVE_COST;
         this.saveAll();
-        this.setState('play');
-        this.startLoop();
+        this.play();          // çekirdek devamda 3-2-1 sayar
     },
     send: function (action) {
         this.handle(Core.input(this.game, action));
@@ -153,13 +170,60 @@ export default {
     startGame: function () {
         this.game = Core.newGame();
         this.message = '';
+        this.play();
+    },
+    play: function () {
         this.setState('play');
         this.render();
+        keepScreen(true);
+        this.startWrist();
         this.startLoop();
     },
+    // Uzun basınca, bilek inince ya da uygulama arka plana geçince
+    pause: function () {
+        if (this.state !== 'play') {
+            return;
+        }
+        this.stopLoop();
+        this.stopWrist();
+        keepScreen(false);
+        this.setState('pause');
+    },
+    // Dokununca 3-2-1 geri sayımla devam
     resume: function () {
-        this.setState('play');
-        this.startLoop();
+        Core.countdown(this.game);
+        this.play();
+    },
+
+    // ---------------- bilek indirme algılama ----------------
+    startWrist: function () {
+        var self = this;
+        this.lowSamples = 0;
+        try {
+            sensor.subscribeAccelerometer({
+                interval: 'normal',
+                success: function (d) {
+                    if (Math.abs(d.z) < WRIST_Z) {
+                        self.lowSamples++;
+                        if (self.lowSamples >= WRIST_SAMPLES) {
+                            self.pause();
+                        }
+                    } else {
+                        self.lowSamples = 0;
+                    }
+                },
+                fail: function () {}
+            });
+        } catch (e) {
+            // ivmeölçer yoksa yalnızca uzun basma ve arka plan duraklatır
+        }
+    },
+    stopWrist: function () {
+        try {
+            sensor.unsubscribeAccelerometer();
+        } catch (e) {
+            // abone değilse sorun değil
+        }
     },
     startLoop: function () {
         var self = this;
@@ -192,6 +256,8 @@ export default {
     },
     finish: function () {
         this.stopLoop();
+        this.stopWrist();
+        keepScreen(false);
         buzz();
         var g = this.game;
         this.runHoney = g.honey;
@@ -238,5 +304,9 @@ export default {
         this.hasShield = v.hud.shield;
         this.hasMagnet = v.hud.magnet;
         this.hasX2 = v.hud.x2;
+        this.showCount = v.hud.count > 0;
+        if (this.showCount) {
+            this.countSrc = '/common/count_' + v.hud.count + '.png';
+        }
     }
 };

@@ -30,6 +30,9 @@
     <image class="hud hud-magnet" if="{{hasMagnet}}" src="/common/hud_magnet.png"></image>
     <image class="hud hud-x2" if="{{hasX2}}" src="/common/hud_x2.png"></image>
 
+    <!-- devam etmeden önce 3-2-1 -->
+    <image class="count" if="{{showCount}}" src="{{countSrc}}"></image>
+
     <!-- menü -->
     <div class="panel" if="{{isMenu}}">
         <image class="menu-bear" src="/common/bear_menu.png"></image>
@@ -45,7 +48,7 @@
     <!-- duraklatma -->
     <div class="panel small" if="{{isPause}}">
         <text class="title">Duraklatıldı</text>
-        <text class="start">Devam için dokun</text>
+        <text class="start">Dokun: 3-2-1, devam</text>
     </div>
 
     <!-- oyun sonu -->

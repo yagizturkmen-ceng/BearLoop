@@ -60,6 +60,12 @@
     text-align: center;
     color: #ffc21a;
 }
+.count {
+    left: 173px;
+    top: 140px;
+    width: 120px;
+    height: 140px;
+}
 .panel {
     left: 78px;
     top: 58px;
