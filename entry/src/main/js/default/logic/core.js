@@ -24,7 +24,15 @@ var C = {
     BIOMES: ['a', 'b', 'c'],
     START_SPEED: 0.018,
     MAX_SPEED: 0.045,
-    ACCEL: 0.000012,
+    ACCEL: 0.000012,         // (eski doğrusal artış; testlerde tolerans)
+    // Zorluk eğrisi: seviye k = 1 - e^(-kare/TAU), 0'dan 1'e yumuşak yükselir
+    // (~25 sn'de %40, ~60 sn'de %63, ~2 dk'da %86). Hız ve sıklık k ile artar.
+    CURVE_TAU: 1500,
+    GAP_START: 0.62,         // engeller arası yol (z) başta
+    GAP_END: 0.40,           // en zor seviyede
+    BIG_GAP: 26,             // iki kütük/dal arası en az kare (zıpla + in = 21)
+    BREATHER_EVERY: 750,     // ~30 sn'de bir kısa nefes: yalnız bal
+    BREATHER_LEN: 75,
     COUNT_FRAMES: 15,        // geri sayımda her sayı ~0.6 sn (3-2-1)
     // Ekrandaki sabit görsel yuvaları: saat her karede öğe yaratmaz, bu yuvaları yeniden kullanır
     ITEM_SLOTS: 12,
@@ -147,6 +155,7 @@ function newGame(opts) {
         overReason: '',
         revived: false,
         count: 0,            // >0 iken 3-2-1 geri sayım: dünya durur, giriş yok sayılır
+        lastBig: -1000,      // son kütük/dal doğduğu kare
         tut: opts.tutorial ? 1 : 0,   // öğretici adımı (1..TUT.length), 0: kapalı
         tutWait: false,      // durma noktasında hareket bekleniyor
         tutT: opts.tutorial ? TUT_GAP : 0
@@ -268,7 +277,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT'];
+    'tut', 'tutWait', 'tutT', 'lastBig'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -325,8 +334,8 @@ function step(s) {
         return ev;           // durma noktası: dünya donuk
     }
     s.frame++;
-    if (s.speed < C.MAX_SPEED && s.tut === 0) {
-        s.speed += C.ACCEL;
+    if (s.tut === 0) {
+        s.speed = C.START_SPEED + (C.MAX_SPEED - C.START_SPEED) * level(s);
     }
     stepAction(s);
     if (s.stumbleT > 0) {
@@ -351,8 +360,9 @@ function step(s) {
     s.spawnIn--;
     if (s.spawnIn <= 0 && s.tut === 0) {
         spawn(s);
-        var gap = Math.floor(0.55 / s.speed);
-        s.spawnIn = gap + Math.floor(rnd(s) * gap * 0.6);
+        var gapZ = C.GAP_START + (C.GAP_END - C.GAP_START) * level(s);
+        var gap = Math.floor(gapZ / s.speed);
+        s.spawnIn = gap + Math.floor(rnd(s) * gap * 0.5);
     }
 
     var mult = s.x2T > 0 ? 2 : 1;
@@ -520,22 +530,40 @@ function add(s, o) {
     s.objs.push(o);
 }
 
+// Zorluk seviyesi 0..1 (koşu süresine göre)
+function level(s) {
+    return 1 - Math.exp(-s.frame / C.CURVE_TAU);
+}
+function breather(s) {
+    return s.frame > C.BREATHER_EVERY && s.frame % C.BREATHER_EVERY < C.BREATHER_LEN;
+}
+
 // Nesne doğurma: desenler her zaman en az bir şeridi boş bırakır
 function spawn(s) {
     var r = rnd(s);
     var lane = Math.floor(rnd(s) * 3) - 1;
-    var late = s.frame > 120;
-    if (late && r < 0.12) {
+    var k = level(s);
+    var pBig = s.frame > 120 ? 0.07 + 0.09 * k : 0;     // kütük ve dal ayrı ayrı
+    var bigOk = s.frame - s.lastBig >= C.BIG_GAP;
+    if (breather(s)) {
+        r = 0.7;                                         // nefes: bal dizisi
+    }
+    if (bigOk && r < pBig) {
         add(s, { type: 'log', lane: 0, z: 0, done: false });
+        s.lastBig = s.frame;
         return;
     }
-    if (late && r < 0.22) {
+    if (bigOk && r < 2 * pBig) {
         add(s, { type: 'branch', lane: 0, z: 0, done: false });
+        s.lastBig = s.frame;
         return;
+    }
+    if (r < 2 * pBig) {
+        r = 2 * pBig;                                    // çok sık olurdu: kaya
     }
     if (r < 0.62) {
         add(s, { type: 'rock', lane: lane, z: 0, done: false });
-        if (s.frame > 300 && rnd(s) < 0.35) {
+        if (s.frame > 300 && rnd(s) < 0.1 + 0.35 * k) {
             var other = lane === 1 ? -1 : lane + 1;
             add(s, { type: 'rock', lane: other, z: 0, done: false });
         }
@@ -672,6 +700,7 @@ export default {
     step: step,
     revive: revive,
     countdown: countdown,
+    level: level,
     TUT: TUT,
     snapshot: snapshot,
     restore: restore,

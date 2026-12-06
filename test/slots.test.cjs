@@ -61,7 +61,8 @@ test('yuvalar: gerçek koşuda her karede sıra artan, yuvalar aralıkta, kaymal
 
 test('çekirdek: nesnelerin kalıcı numarası var, yarım koşuda korunur', () => {
   const g = Core.newGame({ seed: 3 });
-  for (let i = 0; i < 400 && g.objs.length < 3; i++) Core.step(g);
+  for (let i = 0; i < 400 && g.objs.length < 3; i++) { g.shieldT = 100; Core.step(g); }
+  g.shieldT = 0;
   assert.ok(!g.over && g.objs.length > 0 && g.objs.every((o) => typeof o.id === 'number'));
   const ids = new Set(g.objs.map((o) => o.id));
   assert.equal(ids.size, g.objs.length);
