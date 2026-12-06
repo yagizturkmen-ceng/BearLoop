@@ -55,8 +55,9 @@ def ring():
 
 # ad: (genişlik, yükseklik, altın mı)
 BUTTONS = {'c_xs': (98, 42, False), 'g_l': (270, 52, True), 'g_m': (250, 52, True), 'g_s': (220, 52, True), 'g_tip': (300, 50, True),
-           'c_l': (270, 48, False), 'c_m': (200, 44, False), 'c_s': (118, 42, False)}
-BADGES = {'hud': (130, 48, 170, 3), 'honey': (78, 28, 150, 0), 'stat': (190, 34, 200, 2)}
+           'c_l': (270, 48, False), 'c_m': (200, 44, False), 'c_s': (118, 42, False),
+           'c_n': (270, 42, False), 'g_n': (270, 42, True), 'c_t': (126, 38, False), 'g_t': (126, 38, True)}
+BADGES = {'hud': (130, 48, 170, 3), 'honey': (78, 28, 150, 0), 'stat': (190, 34, 200, 2), 'line': (300, 30, 200, 2)}
 
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -87,6 +88,9 @@ def main():
     save_small(lambda d, S: d.ellipse([S, S, 9 * S, 9 * S], fill=(255, 240, 210, 200)), 10, 10, 'dot_off')
     save_small(lambda d, S: d.ellipse([S, S, 23 * S, 23 * S], fill=(220, 40, 30, 255), outline=(255, 255, 255, 255), width=2 * S), 24, 24, 'note')
     save_small(lambda d, S: d.ellipse([0, 0, 130 * S - 1, 130 * S - 1], fill=(255, 214, 90, 90)), 130, 130, 'halo')
+    # güç seviyesi noktaları
+    save_small(lambda d, S: d.ellipse([S, S, 11 * S, 11 * S], fill=(150, 75, 10, 255), outline=BROWN, width=2 * S), 12, 12, 'lv_on')
+    save_small(lambda d, S: d.ellipse([S, S, 11 * S, 11 * S], fill=(255, 245, 225, 255), outline=BROWN, width=2 * S), 12, 12, 'lv_off')
     # görev ilerleme çubuğu: 11 basamak (bar_0 .. bar_10)
     for k in range(11):
         def bar(d, S, k=k):

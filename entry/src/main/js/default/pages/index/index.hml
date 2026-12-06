@@ -108,6 +108,26 @@
     <image show="{{u41.on}}" src="{{u41.src}}" style="left: {{u41.x}}px; top: {{u41.y}}px; width: {{u41.w}}px; height: {{u41.h}}px;"></image>
     <image show="{{u42.on}}" src="{{u42.src}}" style="left: {{u42.x}}px; top: {{u42.y}}px; width: {{u42.w}}px; height: {{u42.h}}px;"></image>
     <image show="{{u43.on}}" src="{{u43.src}}" style="left: {{u43.x}}px; top: {{u43.y}}px; width: {{u43.w}}px; height: {{u43.h}}px;"></image>
+    <image show="{{u44.on}}" src="{{u44.src}}" style="left: {{u44.x}}px; top: {{u44.y}}px; width: {{u44.w}}px; height: {{u44.h}}px;"></image>
+    <image show="{{u45.on}}" src="{{u45.src}}" style="left: {{u45.x}}px; top: {{u45.y}}px; width: {{u45.w}}px; height: {{u45.h}}px;"></image>
+    <image show="{{u46.on}}" src="{{u46.src}}" style="left: {{u46.x}}px; top: {{u46.y}}px; width: {{u46.w}}px; height: {{u46.h}}px;"></image>
+    <image show="{{u47.on}}" src="{{u47.src}}" style="left: {{u47.x}}px; top: {{u47.y}}px; width: {{u47.w}}px; height: {{u47.h}}px;"></image>
+    <image show="{{u48.on}}" src="{{u48.src}}" style="left: {{u48.x}}px; top: {{u48.y}}px; width: {{u48.w}}px; height: {{u48.h}}px;"></image>
+    <image show="{{u49.on}}" src="{{u49.src}}" style="left: {{u49.x}}px; top: {{u49.y}}px; width: {{u49.w}}px; height: {{u49.h}}px;"></image>
+    <image show="{{u50.on}}" src="{{u50.src}}" style="left: {{u50.x}}px; top: {{u50.y}}px; width: {{u50.w}}px; height: {{u50.h}}px;"></image>
+    <image show="{{u51.on}}" src="{{u51.src}}" style="left: {{u51.x}}px; top: {{u51.y}}px; width: {{u51.w}}px; height: {{u51.h}}px;"></image>
+    <image show="{{u52.on}}" src="{{u52.src}}" style="left: {{u52.x}}px; top: {{u52.y}}px; width: {{u52.w}}px; height: {{u52.h}}px;"></image>
+    <image show="{{u53.on}}" src="{{u53.src}}" style="left: {{u53.x}}px; top: {{u53.y}}px; width: {{u53.w}}px; height: {{u53.h}}px;"></image>
+    <image show="{{u54.on}}" src="{{u54.src}}" style="left: {{u54.x}}px; top: {{u54.y}}px; width: {{u54.w}}px; height: {{u54.h}}px;"></image>
+    <image show="{{u55.on}}" src="{{u55.src}}" style="left: {{u55.x}}px; top: {{u55.y}}px; width: {{u55.w}}px; height: {{u55.h}}px;"></image>
+    <image show="{{u56.on}}" src="{{u56.src}}" style="left: {{u56.x}}px; top: {{u56.y}}px; width: {{u56.w}}px; height: {{u56.h}}px;"></image>
+    <image show="{{u57.on}}" src="{{u57.src}}" style="left: {{u57.x}}px; top: {{u57.y}}px; width: {{u57.w}}px; height: {{u57.h}}px;"></image>
+    <image show="{{u58.on}}" src="{{u58.src}}" style="left: {{u58.x}}px; top: {{u58.y}}px; width: {{u58.w}}px; height: {{u58.h}}px;"></image>
+    <image show="{{u59.on}}" src="{{u59.src}}" style="left: {{u59.x}}px; top: {{u59.y}}px; width: {{u59.w}}px; height: {{u59.h}}px;"></image>
+    <image show="{{u60.on}}" src="{{u60.src}}" style="left: {{u60.x}}px; top: {{u60.y}}px; width: {{u60.w}}px; height: {{u60.h}}px;"></image>
+    <image show="{{u61.on}}" src="{{u61.src}}" style="left: {{u61.x}}px; top: {{u61.y}}px; width: {{u61.w}}px; height: {{u61.h}}px;"></image>
+    <image show="{{u62.on}}" src="{{u62.src}}" style="left: {{u62.x}}px; top: {{u62.y}}px; width: {{u62.w}}px; height: {{u62.h}}px;"></image>
+    <image show="{{u63.on}}" src="{{u63.src}}" style="left: {{u63.x}}px; top: {{u63.y}}px; width: {{u63.w}}px; height: {{u63.h}}px;"></image>
 
     <!-- dokunma alanları en üstte, saydam (ne yaptıkları logic/ui.js yerleşiminden gelir).
          Sayı logic/ui.js içindeki PILL_SLOTS ile aynı olmalı. -->
@@ -116,4 +136,7 @@
     <div class="pill" show="{{p2.on}}" onclick="onP2" style="left: {{p2.x}}px; top: {{p2.y}}px; width: {{p2.w}}px; height: {{p2.h}}px;"></div>
     <div class="pill" show="{{p3.on}}" onclick="onP3" style="left: {{p3.x}}px; top: {{p3.y}}px; width: {{p3.w}}px; height: {{p3.h}}px;"></div>
     <div class="pill" show="{{p4.on}}" onclick="onP4" style="left: {{p4.x}}px; top: {{p4.y}}px; width: {{p4.w}}px; height: {{p4.h}}px;"></div>
+    <div class="pill" show="{{p5.on}}" onclick="onP5" style="left: {{p5.x}}px; top: {{p5.y}}px; width: {{p5.w}}px; height: {{p5.h}}px;"></div>
+    <div class="pill" show="{{p6.on}}" onclick="onP6" style="left: {{p6.x}}px; top: {{p6.y}}px; width: {{p6.w}}px; height: {{p6.h}}px;"></div>
+    <div class="pill" show="{{p7.on}}" onclick="onP7" style="left: {{p7.x}}px; top: {{p7.y}}px; width: {{p7.w}}px; height: {{p7.h}}px;"></div>
 </stack>

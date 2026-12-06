@@ -27,6 +27,7 @@ STYLES = {
     'hint':   (17, 'Medium', (255, 240, 210), (60, 30, 5)),
     'label':  (20, 'SemiBold', (255, 240, 210), None),
     'tip':    (25, 'SemiBold', BTN, None),
+    'desc':   (15, 'Medium', (140, 90, 40), None),
 }
 # rakam sınıfı: (boyut, renk, kontur)
 DIGITS = {'hud': (34, (255, 255, 255), BROWN), 'big': (76, (255, 255, 255), BROWN),

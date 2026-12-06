@@ -16,6 +16,7 @@ import Ui from '../../logic/ui.js';
 import Tasks from '../../logic/tasks.js';
 import Outfits from '../../logic/outfits.js';
 import Power from '../../logic/power.js';
+import Progress from '../../logic/progress.js';
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -197,6 +198,8 @@ export default {
         this.slotTmp = [];
         this.pillAct = [];
         this.shopIdx = 0;
+        this.shopTab = 'outfit';
+        this.achSel = 0;
         this.taskHoney = 0;
         this.lang = 'tr';
         this.ignoreTapUntil = 0;
@@ -351,6 +354,15 @@ export default {
     onP4: function () {
         this.onPill(4);
     },
+    onP5: function () {
+        this.onPill(5);
+    },
+    onP6: function () {
+        this.onPill(6);
+    },
+    onP7: function () {
+        this.onPill(7);
+    },
     onPill: function (i) {
         var act = this.pillAct[i];
         this.cancelStart();
@@ -364,6 +376,7 @@ export default {
         } else if (act === 'tasks' || act === 'shop') {
             if (act === 'shop') {
                 this.shopIdx = this.shopIndexOf(this.save.outfit);
+                this.shopTab = 'outfit';
             }
             this.setState(act);
         } else if (act === 'prev' || act === 'next') {
@@ -372,6 +385,20 @@ export default {
             this.renderUi();
         } else if (act === 'buy') {
             this.buyOrWear();
+        } else if (act === 'tab_outfit' || act === 'tab_power') {
+            this.shopTab = act === 'tab_power' ? 'power' : 'outfit';
+            this.renderUi();
+        } else if (act.indexOf('up_') === 0) {
+            this.buyUpgrade(act.substring(3));
+        } else if (act === 'stats') {
+            this.setState('stats');
+        } else if (act === 'ach') {
+            this.achSel = this.firstNewAch();
+            this.save.achNew = 0;
+            this.saveAll();
+            this.setState('ach');
+        } else if (act === 'aprev' || act === 'anext') {
+            this.stepAch(act === 'anext' ? 1 : -1);
         } else if (act === 'resume') {
             if (this.state === 'pause') {
                 this.resume();
@@ -383,7 +410,7 @@ export default {
         } else if (act === 'settings') {
             this.setState('settings');
         } else if (act === 'back') {
-            this.setState('menu');
+            this.goBack();
         } else if (act === 'lang') {
             this.lang = this.lang === 'tr' ? 'en' : 'tr';
             this.save.settings.lang = this.lang;
@@ -410,7 +437,7 @@ export default {
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         this.clearRun();
-        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy });
+        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up });
         this.message = '';
         this.play();
     },
@@ -419,8 +446,10 @@ export default {
         if (this.state !== 'play') {
             if (d === 'right' && this.state === 'menu') {
                 app.terminate();
-            } else if (d === 'right' && (this.state === 'settings' || this.state === 'tasks' || this.state === 'shop')) {
-                this.setState('menu');
+            } else if (d === 'right' && this.state !== 'over' && this.state !== 'pause') {
+                this.goBack();
+            } else if (this.state === 'ach' && d === 'left') {
+                this.stepAch(1);
             }
             return;
         }
@@ -463,13 +492,14 @@ export default {
             swipeExit(st === 'menu');
         }
         this.state = st;
-        this.showPanel = st === 'menu' || st === 'over' || st === 'settings' || st === 'tasks' || st === 'shop';
+        this.showPanel = st === 'menu' || st === 'over' || st === 'settings' || st === 'tasks' || st === 'shop' ||
+            st === 'stats' || st === 'ach';
         this.showSmall = st === 'pause';
         this.renderUi();
     },
     startGame: function () {
         this.clearRun();
-        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy });
+        this.game = Core.newGame({ tutorial: !this.save.tut, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up });
         this.message = '';
         this.play();
     },
@@ -609,6 +639,12 @@ export default {
         this.save.daily = tmp.daily;
         this.totalHoney += got.honey;
         this.taskHoney = got.honey;
+        // istatistikler ve başarımlar (ödül toplam bala eklenir)
+        this.save.best = this.best;
+        this.save.honey = this.totalHoney;
+        Progress.addRun(this.save, { score: g.score, honey: this.runHoney, jumps: g.nJump, slides: g.nSlide,
+            close: g.nClose, powers: g.nPower });
+        this.checkAch();
         this.saveAll();
         this.canRevive = !g.revived && this.totalHoney >= Core.C.REVIVE_COST;
         this.setState('over');
@@ -707,11 +743,69 @@ export default {
             }
             this.totalHoney -= sh.price;
             this.save.owned.push(sh.id);
+            this.checkAch();
         }
         this.save.outfit = sh.id;
         buzz(this.vibMode(), 'go');
         this.saveAll();
         this.renderUi();
+    },
+
+    // Yeni başarımları kayda işle; ödülü toplam bala ekle
+    checkAch: function () {
+        this.save.honey = this.totalHoney;
+        var got = Progress.check(this.save);
+        this.totalHoney = this.save.honey;
+        return got;
+    },
+    buyUpgrade: function (kind) {
+        this.save.honey = this.totalHoney;
+        if (!Progress.buyUp(this.save, kind)) {
+            buzz(this.vibMode(), 'over');      // bal yetmiyor
+            return;
+        }
+        this.totalHoney = this.save.honey;
+        this.checkAch();
+        buzz(this.vibMode(), 'go');
+        this.saveAll();
+        this.renderUi();
+    },
+    upgradesInfo: function () {
+        var out = [];
+        for (var i = 0; i < Progress.POWERS.length; i++) {
+            var k = Progress.POWERS[i];
+            out.push({ id: k, level: this.save.up[k], price: Progress.upPrice(this.save, k),
+                secs: Math.round(Core.powerFrames(this.save.up[k]) * FRAME_MS / 1000) });
+        }
+        return out;
+    },
+    // Başarımlar açılınca ilk seçili olan: en son açılan, yoksa ilk kilitli
+    firstNewAch: function () {
+        var a = this.save.ach;
+        if (this.save.achNew > 0 && a.length > 0) {
+            return Math.max(0, Progress.achIndex(a[a.length - 1]));
+        }
+        for (var i = 0; i < Progress.ACH.length; i++) {
+            if (a.indexOf(Progress.ACH[i].id) < 0) {
+                return i;
+            }
+        }
+        return 0;
+    },
+    stepAch: function (d) {
+        var n = Progress.ACH.length;
+        this.achSel = (this.achSel + d + n) % n;
+        this.renderUi();
+    },
+    // Geri: alt ekrandan bir üstüne
+    goBack: function () {
+        if (this.state === 'ach') {
+            this.setState('stats');
+        } else if (this.state === 'stats') {
+            this.setState('settings');
+        } else if (this.state !== 'play' && this.state !== 'pause' && this.state !== 'over') {
+            this.setState('menu');
+        }
     },
 
     // Menü, skor, ipucu ve düğmeler: önceden çizilmiş yazı görselleri sabit yuvalara
@@ -732,7 +826,8 @@ export default {
             tip: h.tip,
             close: !!h.close,
             easy: this.save ? this.save.settings.easy : false,
-            outfit: this.save ? this.save.outfit : 'classic'
+            outfit: this.save ? this.save.outfit : 'classic',
+            achNew: this.save ? this.save.achNew : 0
         };
         var extra = '';
         if (this.save && (this.state === 'menu' || this.state === 'tasks')) {
@@ -743,8 +838,28 @@ export default {
             extra = JSON.stringify(d);
         }
         if (this.save && this.state === 'shop') {
-            st.shop = this.shopInfo();
-            extra = JSON.stringify(st.shop);
+            st.shopTab = this.shopTab;
+            if (this.shopTab === 'power') {
+                st.ups = this.upgradesInfo();
+                extra = 'p' + JSON.stringify(st.ups);
+            } else {
+                st.shop = this.shopInfo();
+                extra = JSON.stringify(st.shop);
+            }
+        }
+        if (this.save && this.state === 'stats') {
+            var sv = this.save.stats;
+            st.stats = { runs: this.save.runs, best: this.best, score: sv.score, honey: sv.honey, jumps: sv.jumps,
+                slides: sv.slides, close: sv.close, powers: sv.powers };
+            extra = JSON.stringify(st.stats);
+        }
+        if (this.save && this.state === 'ach') {
+            st.ach = this.save.ach;
+            st.achSel = this.achSel;
+            extra = this.save.ach.join(',') + '#' + this.achSel;
+        }
+        if (this.save) {
+            extra += '|' + this.save.achNew;
         }
         var i;
         var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +

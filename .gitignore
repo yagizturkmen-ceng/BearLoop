@@ -12,3 +12,4 @@ local.properties
 *.cer
 *.p7b
 *.whl
+__pycache__/

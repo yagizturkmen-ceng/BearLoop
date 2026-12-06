@@ -20,6 +20,8 @@ var C = {
     JUMP_HEIGHT: 80,
     STUMBLE_FRAMES: 150,
     POWER_FRAMES: 250,
+    POWER_LEVEL_FRAMES: 50,   // her yükseltme seviyesi +2 sn
+    POWER_MAX_LEVEL: 5,
     REVIVE_SHIELD: 60,
     REVIVE_COST: 30,
     BIOME_SCORE: 700,
@@ -154,6 +156,7 @@ function newGame(opts) {
         objs: [],
         outfit: opts.outfit && Outfits.ready(opts.outfit) ? opts.outfit : 'classic',
         easy: !!opts.easy,   // kolay mod (Ayarlar)
+        up: upLevels(opts.up), // güç yükseltme seviyeleri (Dükkân)
         prevLane: 0,         // kıl payı takibi
         lastMoveF: -999,
         jumpF: -999,
@@ -301,7 +304,7 @@ function countdown(s) {
 // Uygulama kapanırken koşuyu metne çevirir; açılınca kaldığı yerden 3-2-1 ile devam eder.
 var SNAP_FIELDS = ['rng', 'score', 'honey', 'lane', 'px', 'act', 'actT', 'stumbleT', 'shieldT', 'magnetT',
     'x2T', 'speed', 'spawnIn', 'frame', 'objs', 'markZ', 'treeZ', 'biome', 'revived', 'nextId',
-    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose'];
+    'tut', 'tutWait', 'tutT', 'lastBig', 'nJump', 'nSlide', 'nPower', 'outfit', 'easy', 'nClose', 'up'];
 function snapshot(s) {
     if (s.over) {
         return '';
@@ -330,6 +333,7 @@ function restore(text) {
             s[k] = o[k];
         }
     }
+    s.up = upLevels(s.up);
     for (var j = 0; j < s.objs.length; j++) {
         if (typeof s.objs[j].id !== 'number') {
             s.objs[j].id = s.nextId++;
@@ -557,13 +561,27 @@ function stepAction(s) {
     }
 }
 
+function upLevels(u) {
+    u = u || {};
+    var out = {};
+    var kinds = ['shield', 'magnet', 'x2'];
+    for (var i = 0; i < kinds.length; i++) {
+        var n = Math.floor(Number(u[kinds[i]]) || 0);
+        out[kinds[i]] = Math.max(0, Math.min(C.POWER_MAX_LEVEL, n));
+    }
+    return out;
+}
+function powerFrames(level) {
+    return C.POWER_FRAMES + C.POWER_LEVEL_FRAMES * (level || 0);
+}
 function activate(s, kind) {
+    var up = s.up || {};
     if (kind === 'shield') {
-        s.shieldT = C.POWER_FRAMES;
+        s.shieldT = powerFrames(up.shield);
     } else if (kind === 'magnet') {
-        s.magnetT = C.POWER_FRAMES;
+        s.magnetT = powerFrames(up.magnet);
     } else {
-        s.x2T = C.POWER_FRAMES;
+        s.x2T = powerFrames(up.x2);
     }
 }
 
@@ -798,6 +816,7 @@ export default {
     TUT: TUT,
     snapshot: snapshot,
     restore: restore,
+    powerFrames: powerFrames,
     view: view,
     scaleAt: scaleAt,
     yAt: yAt,

@@ -61,12 +61,14 @@ test('her yazının iki dilde görseli ve ölçüsü var, ekran yerleşimleri yu
   }
   const big = { best: 999999, total: 99999, score: 999999, honey: 9999, runHoney: 999 };
   for (const lang of Strings.LANGS) {
-    for (const screen of ['menu', 'play', 'pause', 'over', 'settings', 'tasks', 'shop']) {
+    for (const screen of ['menu', 'play', 'pause', 'over', 'settings', 'tasks', 'shop', 'shopP', 'stats', 'ach']) {
       for (const hasRun of [false, true]) {
         const tasks = [{ id: 'score', goal: 1800, prog: 900, reward: 30, done: 0 }, { id: 'honey_run', goal: 40, prog: 40, reward: 25, done: 1 },
           { id: 'powers', goal: 6, prog: 0, reward: 25, done: 0 }];
         const shop = { id: hasRun ? 'king' : 'forest', idx: 7, count: 8, price: 1000, owned: false, worn: false, afford: hasRun };
-        const st = Object.assign({ screen, lang, hasRun, canRevive: true, msg: 'bees', vib: 'soft', tip: screen === 'play' ? 'slide' : '',
+        const ups = [{ id: 'shield', level: 5, price: 0, secs: 20 }, { id: 'magnet', level: 2, price: 700, secs: 14 }, { id: 'x2', level: 0, price: 200, secs: 10 }];
+        const stats = { runs: 99999, best: 99999, score: 99999, honey: 99999, jumps: 99999, slides: 99999, close: 99999, powers: 99999 };
+        const st = Object.assign({ screen: screen === 'shopP' ? 'shop' : screen, shopTab: screen === 'shopP' ? 'power' : 'outfit', ups, stats, ach: hasRun ? ['first', 'c10'] : [], achSel: hasRun ? 11 : 4, achNew: 3, lang, hasRun, canRevive: true, msg: 'bees', vib: 'soft', tip: screen === 'play' ? 'slide' : '',
           streak: 99, pending: 3, tasks, shop, outfit: 'classic' }, big);
         const n = (function count() {
           // yerleşim sınırda kesmeden önce kaç görsel üretiyor?

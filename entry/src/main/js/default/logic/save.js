@@ -15,6 +15,11 @@ function defaults() {
         tut: 0,              // 1: ilk açılış öğreticisi bitti
         outfit: 'classic',   // giyili kostüm
         owned: ['classic'],  // satın alınan kostümler
+        // tüm koşuların toplamı (logic/progress.js)
+        stats: { score: 0, honey: 0, jumps: 0, slides: 0, close: 0, powers: 0, bestHoney: 0 },
+        ach: [],             // açılan başarımlar
+        achNew: 0,           // henüz görülmemiş başarım sayısı (menüde rozet)
+        up: { shield: 0, magnet: 0, x2: 0 },   // güç yükseltme seviyeleri (0..5)
         // daily: { day, list, streak, last, bonus } günlük görevler (logic/tasks.js yönetir)
         settings: {
             vib: 'on',       // on | soft | off
@@ -61,6 +66,24 @@ function sanitize(o) {
         if (typeof owned[i] === 'string' && owned[i].length < 20 && out.owned.indexOf(owned[i]) < 0) {
             out.owned.push(owned[i]);
         }
+    }
+    var stats = o.stats && typeof o.stats === 'object' ? o.stats : {};
+    out.stats = {};
+    for (k in d.stats) {
+        out.stats[k] = toInt(stats[k]);
+    }
+    var ach = Object.prototype.toString.call(o.ach) === '[object Array]' ? o.ach : [];
+    out.ach = [];
+    for (i = 0; i < ach.length && out.ach.length < 40; i++) {
+        if (typeof ach[i] === 'string' && ach[i].length < 12 && out.ach.indexOf(ach[i]) < 0) {
+            out.ach.push(ach[i]);
+        }
+    }
+    out.achNew = Math.min(toInt(o.achNew), out.ach.length);
+    var up = o.up && typeof o.up === 'object' ? o.up : {};
+    out.up = {};
+    for (k in d.up) {
+        out.up[k] = Math.min(5, toInt(up[k]));
     }
     out.outfit = typeof o.outfit === 'string' && out.owned.indexOf(o.outfit) >= 0 ? o.outfit : 'classic';
     var st = o.settings && typeof o.settings === 'object' ? o.settings : {};
