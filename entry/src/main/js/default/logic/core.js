@@ -22,6 +22,12 @@ var C = {
     POWER_FRAMES: 250,
     POWER_LEVEL_FRAMES: 50,   // her yükseltme seviyesi +2 sn
     POWER_MAX_LEVEL: 5,
+    BEE_FROM: 300,            // hareketli arı bu kareden sonra gelir
+    BEE_CHANCE: 0.12,
+    BEE_MOVE_Z: 0.15,         // bir şerit kayması bu kadar z yolda biter (hızla birlikte hızlanır)
+    BEE_REACT: 12,            // son şerit değişiminden çarpışmaya en az kare
+    BEE_PAUSE: 10,            // iki şerit değişimi arası bekleme (kare)
+    BEE_LIFT: 64,             // yerden yükseklik (tam ölçekte px): altından kayılır
     MINI_AT: 75,              // koşunun 3. saniyesinde mini görev gelir
     MINI_SHOW: 125,           // ilk gösterim (5 sn)
     MINI_SHOW_STEP: 50,       // ilerleyince 2 sn
@@ -85,7 +91,8 @@ var SIZES = {
     branch: [335, 127],
     honey: [54, 65],
     tree: [120, 200],
-    pu: [48, 48]
+    pu: [48, 48],
+    bee: [80, 55]
 };
 
 // ---------------- yardımcılar ----------------
@@ -412,6 +419,7 @@ function step(s) {
         s.spawnIn = gap + Math.floor(rnd(s) * gap * 0.5) + Math.ceil(extraZ / s.speed);
     }
 
+    moveBees(s);
     var mult = s.x2T > 0 ? 2 : 1;
     var airborne = s.act === 'air';
     var sliding = s.act === 'slide';
@@ -432,6 +440,7 @@ function step(s) {
                 s.nPower++;
                 ev.push('power');
             } else if ((o.type === 'rock' && o.lane === s.lane) ||
+                       (o.type === 'bee' && o.lane === s.lane && !sliding) ||
                        (o.type === 'log' && !airborne) ||
                        (o.type === 'branch' && !sliding)) {
                 if (hit(s, o, ev)) {
@@ -442,7 +451,7 @@ function step(s) {
         // kıl payı: engel hiç çarpmadan geçti ve oyuncu son anda kaçmıştı
         if (!o.done && !o.passed && o.z > C.HIT_Z_MAX && s.tut === 0) {
             o.passed = true;
-            var late = (o.type === 'rock' && o.lane === s.prevLane && s.frame - s.lastMoveF <= C.CLOSE_FRAMES) ||
+            var late = ((o.type === 'rock' || o.type === 'bee') && o.lane === s.prevLane && s.frame - s.lastMoveF <= C.CLOSE_FRAMES) ||
                        (o.type === 'log' && s.frame - s.jumpF <= C.CLOSE_FRAMES + C.AIR_FRAMES / 2) ||
                        (o.type === 'branch' && s.frame - s.slideF <= C.CLOSE_FRAMES + 4);
             if (late) {
@@ -639,6 +648,28 @@ function stepMini(s, ev) {
     }
 }
 
+// Arı: uzaktayken komşu şeride gidip gelir; çarpışmaya BEE_REACT kareden az kala son şeridinde kalır.
+// o.lane: hedef şerit (çarpışma bunu kullanır), o.x: çizimdeki şerit konumu
+function moveBees(s) {
+    for (var i = 0; i < s.objs.length; i++) {
+        var o = s.objs[i];
+        if (o.type !== 'bee') {
+            continue;
+        }
+        var step = s.speed / C.BEE_MOVE_Z;
+        if (o.x !== o.lane) {
+            var d = o.lane - o.x;
+            o.x = Math.abs(d) <= step ? o.lane : o.x + (d > 0 ? step : -step);
+        } else if (o.wait > 0) {
+            o.wait--;
+        } else if (o.z >= 0 && o.z < C.HIT_Z_MIN - C.BEE_MOVE_Z - (C.BEE_REACT + 2) * s.speed) {
+            var to = o.lane === 0 ? (rnd(s) < 0.5 ? -1 : 1) : 0;
+            o.lane = to;
+            o.wait = C.BEE_PAUSE;
+        }
+    }
+}
+
 function activate(s, kind) {
     var up = s.up || {};
     if (kind === 'shield') {
@@ -720,6 +751,12 @@ function spawn(s) {
     }
     var pBig = s.frame > 120 ? 0.07 + 0.09 * k : 0;     // kütük ve dal ayrı ayrı
     var bigOk = s.frame - s.lastBig >= C.BIG_GAP;
+    if (s.frame > C.BEE_FROM && bigOk && !breather(s) && rnd(s) < C.BEE_CHANCE) {
+        // arı: önündeki ve arkasındaki engelden biraz uzak doğar
+        add(s, { type: 'bee', lane: lane, x: lane, wait: C.BEE_PAUSE, z: -0.12, done: false });
+        s.lastBig = s.frame;
+        return 0.24;
+    }
     if (breather(s)) {
         r = 0.7;                                         // nefes: bal dizisi
     }
@@ -795,6 +832,8 @@ function view(s) {
             sp = sprite(o.type, o.type, C.CX, yAt(z), sc);
         } else if (o.type === 'pu') {
             sp = sprite('pu_' + o.kind, 'pu', laneX(o.lane, z), yAt(z) - 6 * sc, sc);
+        } else if (o.type === 'bee') {
+            sp = sprite('bee_' + (Math.floor(s.frame / 2) % 2), 'bee', laneX(o.x, z), yAt(z) - C.BEE_LIFT * sc, sc);
         } else {
             sp = sprite(o.type, o.type, laneX(o.lane, z), yAt(z), sc);
         }

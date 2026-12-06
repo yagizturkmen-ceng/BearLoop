@@ -75,3 +75,44 @@ test('kalıcı puan bonusu: +%10/seviye, puan tam sayı', () => {
   assert.ok(Number.isInteger(b.score));
   assert.ok(b.score >= Math.floor(a.score * 1.5) - 1 && b.score <= Math.ceil(a.score * 1.5) + 1, a.score + ' / ' + b.score);
 });
+
+test('hareketli arı: gelir, uzakta şerit değiştirir, yaklaşınca sabit kalır (100 tohum)', () => {
+  let seen = 0, moved = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const g = Core.newGame({ seed });
+    const track = {};
+    for (let f = 0; f < 4000 && !g.over; f++) {
+      g.shieldT = 999;                    // çarpmadan yürüsün
+      Core.step(g);
+      for (const o of g.objs) {
+        if (o.type !== 'bee') continue;
+        const t = track[o.id] || (track[o.id] = { lane0: o.lane, settledZ: -1, checked: false, lastX: o.x });
+        if (o.x !== t.lastX) { t.settledZ = o.z; t.lastX = o.x; }
+        if (o.lane !== t.lane0) t.moved = true;
+        if (!t.checked && o.z >= C.HIT_Z_MIN) {
+          t.checked = true;
+          seen++;
+          if (t.moved) moved++;
+          assert.equal(o.x, o.lane, 'çarpışma bölgesinde arı şerit ortasında');
+          const frames = (C.HIT_Z_MIN - t.settledZ) / g.speed;
+          assert.ok(frames >= 12, `seed ${seed}: arı son anda şerit değiştirdi (${frames.toFixed(1)} kare)`);
+        }
+      }
+    }
+  }
+  assert.ok(seen > 50, 'arılar çıkıyor: ' + seen);
+  assert.ok(moved > seen / 5, 'arılar şerit değiştiriyor: ' + moved + '/' + seen);
+});
+
+test('arının altından kayılır, aynı şeritte koşan çarpar', () => {
+  const mk = (slide) => {
+    const g = Core.newGame({ seed: 2 });
+    g.frame = 700; g.spawnIn = 9999;
+    g.objs = [{ type: 'bee', lane: 0, x: 0, wait: 0, z: C.HIT_Z_MIN - 0.05, done: false, id: 1 }];
+    if (slide) Core.input(g, 'slide');
+    for (let i = 0; i < 20 && !g.over; i++) Core.step(g);
+    return g;
+  };
+  assert.equal(mk(false).over || mk(false).stumbleT > 0, true);
+  assert.equal(mk(true).over, false);
+});

@@ -50,3 +50,18 @@ for f in (0, 1):
     if os.path.exists(path):
         im = Image.open(path).convert('RGBA'); im = im.crop(im.getbbox())
         fit_box(im, 150, 64).save(os.path.join(OUT, 'bees_%d.png' % f))
+# Hareketli arı: iki kanat karesi, ortak kırpma, 9 boyut (bee_<kare>_<i>.png)
+BEE_W = 80
+frames = [os.path.join(SRC, 'bee_%d.png' % f) for f in (0, 1)]
+if all(os.path.exists(p) for p in frames):
+    ims = [Image.open(p).convert('RGBA') for p in frames]
+    bb = ims[0].getbbox()
+    for im in ims[1:]:
+        b2 = im.getbbox(); bb = (min(bb[0], b2[0]), min(bb[1], b2[1]), max(bb[2], b2[2]), max(bb[3], b2[3]))
+    h1 = round(BEE_W * (bb[3] - bb[1]) / (bb[2] - bb[0]))
+    print('    bee: [%d, %d],' % (BEE_W, h1))
+    for f, im in enumerate(ims):
+        im = im.crop(bb)
+        for i, s in enumerate(BUCKETS):
+            w = max(4, round(BEE_W * s)); h = max(4, round(h1 * s))
+            im.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, 'bee_%d_%d.png' % (f, i)), optimize=True)

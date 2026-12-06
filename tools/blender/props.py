@@ -803,6 +803,13 @@ def build_bees(flap):
     for i, (x, z, yaw) in enumerate(((-1.25, 0.25, -35), (-0.6, 0.62, 20), (0.05, 0.18, 160), (0.7, 0.58, -150), (1.3, 0.22, 40))):
         bee((x, 0.0, z), yaw, (flap + i) % 2, i + 3)
 
+def build_bee1(flap):
+    # şerit değiştiren tek arı: ayıya doğru uçuyor, hafif yan dönük
+    for n in MAT['bee'].node_tree.nodes:
+        if n.type == 'BSDF_PRINCIPLED' and 'Sheen Weight' in n.inputs:
+            n.inputs['Sheen Weight'].default_value = 0.1   # yakından çizgiler koyu görünsün
+    bee((0.0, 0.0, 0.0), 145, flap, 7, 2.0)
+
 BUILD = {
     'rock': (build_rock, (800, 800), (0, 0, 0.9), 3.4),
     'log': (build_log, (1800, 560), (0, 0, 0.45), -7.4),
@@ -813,6 +820,8 @@ BUILD = {
     'pu_x2': (build_pu_x2, (600, 600), (0, 0, 0.0), 1.4),
     'bees_0': (lambda: build_bees(0), (1200, 520), (0, 0, 0.4), 3.4),
     'bees_1': (lambda: build_bees(1), (1200, 520), (0, 0, 0.4), 3.4),
+    'bee_0': (lambda: build_bee1(0), (640, 640), (0, 0, 0.05), 1.9),
+    'bee_1': (lambda: build_bee1(1), (640, 640), (0, 0, 0.05), 1.9),
 }
 
 for name in PROPS:
