@@ -209,10 +209,19 @@ export default {
         }
     },
     onSwipe: function (e) {
+        var d = e.direction;
+        if (d === 'right') {
+            // patron seçimi: sağa kaydırma uygulamadan çıkar (sistem bunu kendisi yapmıyor)
+            this.saveRun();
+            this.state = 'done';
+            setTimeout(function () {
+                app.terminate();
+            }, 150);
+            return;
+        }
         if (this.state !== 'play') {
             return;
         }
-        var d = e.direction;
         this.send(d === 'up' ? 'jump' : (d === 'down' ? 'slide' : d));
     },
     onLongPress: function () {
