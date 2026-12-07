@@ -62,7 +62,7 @@ var C = {
     BREATHER_LEN: 75,
     COUNT_FRAMES: 15,        // geri sayımda her sayı ~0.6 sn (3-2-1)
     // Ekrandaki sabit görsel yuvaları: saat her karede öğe yaratmaz, bu yuvaları yeniden kullanır
-    ITEM_SLOTS: 12,
+    ITEM_SLOTS: 8,
     EASY_SPEED: 0.8,         // kolay mod: tüm hızlar bu oranda
     CLOSE_FRAMES: 8,         // kıl payı: engel gelmeden en geç bu kadar kare önce kaçılmış
     CLOSE_HONEY: 2,

@@ -7,13 +7,7 @@
          Yuva sayıları logic/core.js içindeki MARK_SLOTS, TREE_SLOTS, ITEM_SLOTS ile aynı olmalı. -->
 
 
-    <!-- yol kenarı ağaçları -->
-    <image show="{{t0.on}}" src="{{t0.src}}" style="left: {{t0.x}}px; top: {{t0.y}}px; width: {{t0.w}}px; height: {{t0.h}}px;"></image>
-    <image show="{{t1.on}}" src="{{t1.src}}" style="left: {{t1.x}}px; top: {{t1.y}}px; width: {{t1.w}}px; height: {{t1.h}}px;"></image>
-    <image show="{{t2.on}}" src="{{t2.src}}" style="left: {{t2.x}}px; top: {{t2.y}}px; width: {{t2.w}}px; height: {{t2.h}}px;"></image>
-    <image show="{{t3.on}}" src="{{t3.src}}" style="left: {{t3.x}}px; top: {{t3.y}}px; width: {{t3.w}}px; height: {{t3.h}}px;"></image>
-    <image show="{{t4.on}}" src="{{t4.src}}" style="left: {{t4.x}}px; top: {{t4.y}}px; width: {{t4.w}}px; height: {{t4.h}}px;"></image>
-    <image show="{{t5.on}}" src="{{t5.src}}" style="left: {{t5.x}}px; top: {{t5.y}}px; width: {{t5.w}}px; height: {{t5.h}}px;"></image>
+    <!-- yol kenarı ağaçları arka plan resminde (FPS için hareketli ağaç yok) -->
 
     <!-- engeller, bal ve güç artırıcılar (uzaktan yakına) -->
     <image show="{{i0.on}}" src="{{i0.src}}" style="left: {{i0.x}}px; top: {{i0.y}}px; width: {{i0.w}}px; height: {{i0.h}}px;"></image>
@@ -24,10 +18,6 @@
     <image show="{{i5.on}}" src="{{i5.src}}" style="left: {{i5.x}}px; top: {{i5.y}}px; width: {{i5.w}}px; height: {{i5.h}}px;"></image>
     <image show="{{i6.on}}" src="{{i6.src}}" style="left: {{i6.x}}px; top: {{i6.y}}px; width: {{i6.w}}px; height: {{i6.h}}px;"></image>
     <image show="{{i7.on}}" src="{{i7.src}}" style="left: {{i7.x}}px; top: {{i7.y}}px; width: {{i7.w}}px; height: {{i7.h}}px;"></image>
-    <image show="{{i8.on}}" src="{{i8.src}}" style="left: {{i8.x}}px; top: {{i8.y}}px; width: {{i8.w}}px; height: {{i8.h}}px;"></image>
-    <image show="{{i9.on}}" src="{{i9.src}}" style="left: {{i9.x}}px; top: {{i9.y}}px; width: {{i9.w}}px; height: {{i9.h}}px;"></image>
-    <image show="{{i10.on}}" src="{{i10.src}}" style="left: {{i10.x}}px; top: {{i10.y}}px; width: {{i10.w}}px; height: {{i10.h}}px;"></image>
-    <image show="{{i11.on}}" src="{{i11.src}}" style="left: {{i11.x}}px; top: {{i11.y}}px; width: {{i11.w}}px; height: {{i11.h}}px;"></image>
 
     <!-- ayı: gölge + animasyon kareleri -->
     <div class="shadow" style="left: {{shadowX}}px; width: {{shadowW}}px;"></div>

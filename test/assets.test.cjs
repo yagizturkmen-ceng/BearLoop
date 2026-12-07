@@ -24,7 +24,7 @@ const UiPlay = load('uiplay.js');
 test('oyun sayfasındaki sabit yuva sayıları çekirdekle aynı', () => {
   const count = (re) => (GAME_HML.match(re) || []).length;
   assert.equal(count(/show="\{\{i\d+\.on\}\}"/g), Core.C.ITEM_SLOTS);
-  assert.equal(count(/show="\{\{t\d+\.on\}\}"/g), Core.C.TREE_SLOTS);
+  assert.equal(count(/show="\{\{t\d+\.on\}\}"/g), 0, 'hareketli ağaç yok (FPS)');
   assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), UiPlay.UI_SLOTS);
   assert.equal(count(/for="/g), 0, 'koşu ekranında liste yok (her karede yeniden kurulur, yavaş)');
   assert.ok(!/<text/.test(GAME_HML));

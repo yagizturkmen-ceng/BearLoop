@@ -16,7 +16,7 @@ import Ui from '../../logic/uiplay.js';
 
 // Oyun durumu sayfa nesnesinde değil modülde: saat this'e atanan nesneleri izlemeye alıp bozabiliyor
 var G = null;
-var N_ITEM = 12, N_TREE = 6, N_U = 18;
+var N_ITEM = 8, N_U = 18;
 var FRAME_MS = 40;
 var GO_FILE = 'internal://app/go.json';
 var RES_FILE = 'internal://app/res.json';
@@ -89,9 +89,6 @@ function slotData(data) {
     for (k = 0; k < N_ITEM; k++) {
         data['i' + k] = { on: false, src: '/common/rock_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
-    for (k = 0; k < N_TREE; k++) {
-        data['t' + k] = { on: false, src: '/common/tree_a_0.png', x: 0, y: 0, w: 4, h: 4 };
-    }
     for (k = 0; k < N_U; k++) {
         data['u' + k] = { on: false, src: '/common/t/hud_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
@@ -145,7 +142,6 @@ export default {
         this.state = 'load';
         this.timer = null;
         this.itemPool = Slots.create(N_ITEM);
-        this.treePool = Slots.create(N_TREE);
         this.slotTmp = [];
         this.set = { vib: 'on', wrist: false, lang: 'tr' };
         this.lowPower = false;
@@ -459,27 +455,49 @@ export default {
         if (v.bear.src !== this.bearSrc && (this.nDraw % 2 === 0 || v.bear.src.indexOf('_r') < 0)) {
             this.bearSrc = v.bear.src;
         }
-        this.playerX = v.bear.x;
-        this.playerY = v.bear.y;
-        this.bearW = v.bear.w;
-        this.bearH = v.bear.h;
-        this.shadowX = v.shadow.x;
-        this.shadowW = v.shadow.w;
-        this.showBees = v.bees.show;
+        if (this.playerX !== v.bear.x) {
+            this.playerX = v.bear.x;
+        }
+        if (this.playerY !== v.bear.y) {
+            this.playerY = v.bear.y;
+        }
+        if (this.bearW !== v.bear.w) {
+            this.bearW = v.bear.w;
+        }
+        if (this.bearH !== v.bear.h) {
+            this.bearH = v.bear.h;
+        }
+        if (this.shadowX !== v.shadow.x) {
+            this.shadowX = v.shadow.x;
+        }
+        if (this.shadowW !== v.shadow.w) {
+            this.shadowW = v.shadow.w;
+        }
+        if (this.showBees !== v.bees.show) {
+            this.showBees = v.bees.show;
+        }
         if (v.bees.show) {
             this.beesSrc = v.bees.src;
             this.beesX = v.bees.x;
             this.beesY = v.bees.y;
         }
         this.fillSlots('i', this.itemPool, v.items);
-        this.fillSlots('t', this.treePool, v.trees);
         this.hud = v.hud;
-        this.hasShield = v.hud.shield;
-        this.hasMagnet = v.hud.magnet;
-        this.hasX2 = v.hud.x2;
-        this.showCount = v.hud.count > 0;
-        if (this.showCount) {
-            this.countSrc = '/common/count_' + v.hud.count + '.png';
+        if (this.hasShield !== v.hud.shield) {
+            this.hasShield = v.hud.shield;
+        }
+        if (this.hasMagnet !== v.hud.magnet) {
+            this.hasMagnet = v.hud.magnet;
+        }
+        if (this.hasX2 !== v.hud.x2) {
+            this.hasX2 = v.hud.x2;
+        }
+        if (this.showCount !== v.hud.count > 0) {
+            this.showCount = v.hud.count > 0;
+        }
+        var cs = '/common/count_' + v.hud.count + '.png';
+        if (this.showCount && this.countSrc !== cs) {
+            this.countSrc = cs;
         }
         this.renderUi();
     },
