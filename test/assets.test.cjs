@@ -23,10 +23,13 @@ test('sayfadaki sabit yuva sayıları çekirdekle aynı', () => {
   assert.equal(count(/show="\{\{i\d+\.on\}\}"/g), Core.C.ITEM_SLOTS);
   assert.equal(count(/show="\{\{t\d+\.on\}\}"/g), Core.C.TREE_SLOTS);
   assert.equal(count(/show="\{\{m\d+\.on\}\}"/g), Core.C.MARK_SLOTS);
-  assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), Ui.UI_SLOTS);
+  // ilk 18 arayüz görseli sabit yuva (koşu ekranı), kalanı tek 'ul' listesi (menüler)
+  assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), 18);
+  assert.ok(Ui.UI_SLOTS >= 18);
   assert.equal(count(/show="\{\{p\d+\.on\}\}"/g), Ui.PILL_SLOTS);
   for (let k = 0; k < Ui.PILL_SLOTS; k++) assert.ok(HML.includes(`onclick="onP${k}"`));
-  assert.ok(!/for="/.test(HML), 'sahnede for döngüsü kalmamalı');
+  assert.equal(count(/for="/g), 1, 'yalnız menü listesi for kullanır (sayfa 48 KB sınırı)');
+  assert.ok(HML.includes('for="{{ul}}"'));
   assert.ok(!/<text/.test(HML), 'yazılar görsel olmalı (saat yalnız sistem yazı tipini gösterir)');
 });
 

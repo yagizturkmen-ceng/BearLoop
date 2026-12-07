@@ -10,18 +10,15 @@ import file from '@system.file';
 import configuration from '@system.configuration';
 import battery from '@system.battery';
 var audio = null;   // GT4'ün lite SDK'sında @system.audio yok (derleyici modülü bulamıyor): ses kapalı
-import Core from '../../logic/core.js';
-import Save from '../../logic/save.js';
-import Slots from '../../logic/slots.js';
-import Ui from '../../logic/ui.js';
-import Tasks from '../../logic/tasks.js';
-import Outfits from '../../logic/outfits.js';
-import Power from '../../logic/power.js';
-import Progress from '../../logic/progress.js';
-import Perf from '../../logic/perf.js';
-import Steps from '../../logic/steps.js';
-import Meta from '../../logic/meta.js';
-import Sound from '../../logic/sound.js';
+// Oyun modülleri app.js'te yüklenir (sayfa boyut sınırı); onInit'te this.$app.$def.L'den alınır
+var Core, Save, Slots, Ui, Tasks, Outfits, Power, Progress, Perf, Steps, Meta, Sound;
+function useLib(L) {
+    Core = L.Core; Save = L.Save; Slots = L.Slots; Ui = L.Ui; Tasks = L.Tasks; Outfits = L.Outfits;
+    Power = L.Power; Progress = L.Progress; Perf = L.Perf; Steps = L.Steps; Meta = L.Meta; Sound = L.Sound;
+}
+// Yuva sayıları: logic/core.js (ITEM/TREE/MARK_SLOTS) ve logic/ui.js (PILL_SLOTS) ile aynı olmalı
+var N_ITEM = 12, N_TREE = 6, N_MARK = 8, N_PILL = 8;
+var N_UFIX = 18;   // ilk 18 arayüz görseli sabit yuvada (koşu ekranı), kalanı 'ul' listesinde
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -116,19 +113,20 @@ function buzz(vib, kind) {
 // Sabit görsel yuvaları: i0..i11 (nesneler), t0..t5 (ağaçlar), m0..m7 (yol izleri)
 function slotData(data) {
     var k;
-    for (k = 0; k < Core.C.ITEM_SLOTS; k++) {
+    for (k = 0; k < N_ITEM; k++) {
         data['i' + k] = { on: false, src: '/common/rock_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
-    for (k = 0; k < Core.C.TREE_SLOTS; k++) {
+    for (k = 0; k < N_TREE; k++) {
         data['t' + k] = { on: false, src: '/common/tree_a_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
-    for (k = 0; k < Core.C.MARK_SLOTS; k++) {
+    for (k = 0; k < N_MARK; k++) {
         data['m' + k] = { on: false, x: 0, y: 0, w: 2, h: 3 };
     }
-    for (k = 0; k < Ui.UI_SLOTS; k++) {
+    for (k = 0; k < N_UFIX; k++) {
         data['u' + k] = { on: false, src: '/common/t/hud_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
-    for (k = 0; k < Ui.PILL_SLOTS; k++) {
+    data.ul = [];
+    for (k = 0; k < N_PILL; k++) {
         data['p' + k] = { on: false, x: 0, y: 0, w: 4, h: 4 };
     }
     return data;
@@ -198,6 +196,7 @@ export default {
     }),
 
     onInit: function () {
+        useLib(this.$app.$def.L);
         this.timer = null;
         this.startTimer = null;
         this.itemPool = Slots.create(Core.C.ITEM_SLOTS);
@@ -1102,12 +1101,16 @@ export default {
         }
         this.uiSig = sig;
         var lay = Ui.layout(st);
-        for (i = 0; i < Ui.UI_SLOTS; i++) {
+        for (i = 0; i < N_UFIX; i++) {
             if (i < lay.sprites.length) {
                 put(this['u' + i], lay.sprites[i]);
             } else if (this['u' + i].on) {
                 this['u' + i].on = false;
             }
+        }
+        var rest = lay.sprites.length > N_UFIX ? lay.sprites.slice(N_UFIX) : [];
+        if (rest.length || this.ul.length) {
+            this.ul = rest;   // menü ekranları: liste yalnız ekran değişince yenilenir
         }
         for (i = 0; i < Ui.PILL_SLOTS; i++) {
             this.pillAct[i] = i < lay.pills.length ? lay.pills[i].act : '';

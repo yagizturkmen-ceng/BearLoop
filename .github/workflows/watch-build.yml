@@ -27,6 +27,10 @@ jobs:
         run: ohpm install --all
       - name: Build (unsigned)
         run: hvigorw assembleApp --mode project -p product=default -p buildMode=release --no-daemon --accept-license
+      - name: JS sizes (page limit 48 KB)
+        run: |
+          for a in build/outputs/default/*.app; do unzip -o -q "$a" -d /tmp/app; done
+          unzip -l /tmp/app/*.hap | grep -E '\.(js|bc)$' || true
       - name: Collect
         run: |
           mkdir -p dist

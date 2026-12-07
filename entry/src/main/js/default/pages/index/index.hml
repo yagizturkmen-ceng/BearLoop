@@ -82,68 +82,8 @@
     <image show="{{u15.on}}" src="{{u15.src}}" style="left: {{u15.x}}px; top: {{u15.y}}px; width: {{u15.w}}px; height: {{u15.h}}px;"></image>
     <image show="{{u16.on}}" src="{{u16.src}}" style="left: {{u16.x}}px; top: {{u16.y}}px; width: {{u16.w}}px; height: {{u16.h}}px;"></image>
     <image show="{{u17.on}}" src="{{u17.src}}" style="left: {{u17.x}}px; top: {{u17.y}}px; width: {{u17.w}}px; height: {{u17.h}}px;"></image>
-    <image show="{{u18.on}}" src="{{u18.src}}" style="left: {{u18.x}}px; top: {{u18.y}}px; width: {{u18.w}}px; height: {{u18.h}}px;"></image>
-    <image show="{{u19.on}}" src="{{u19.src}}" style="left: {{u19.x}}px; top: {{u19.y}}px; width: {{u19.w}}px; height: {{u19.h}}px;"></image>
-    <image show="{{u20.on}}" src="{{u20.src}}" style="left: {{u20.x}}px; top: {{u20.y}}px; width: {{u20.w}}px; height: {{u20.h}}px;"></image>
-    <image show="{{u21.on}}" src="{{u21.src}}" style="left: {{u21.x}}px; top: {{u21.y}}px; width: {{u21.w}}px; height: {{u21.h}}px;"></image>
-    <image show="{{u22.on}}" src="{{u22.src}}" style="left: {{u22.x}}px; top: {{u22.y}}px; width: {{u22.w}}px; height: {{u22.h}}px;"></image>
-    <image show="{{u23.on}}" src="{{u23.src}}" style="left: {{u23.x}}px; top: {{u23.y}}px; width: {{u23.w}}px; height: {{u23.h}}px;"></image>
-    <image show="{{u24.on}}" src="{{u24.src}}" style="left: {{u24.x}}px; top: {{u24.y}}px; width: {{u24.w}}px; height: {{u24.h}}px;"></image>
-    <image show="{{u25.on}}" src="{{u25.src}}" style="left: {{u25.x}}px; top: {{u25.y}}px; width: {{u25.w}}px; height: {{u25.h}}px;"></image>
-    <image show="{{u26.on}}" src="{{u26.src}}" style="left: {{u26.x}}px; top: {{u26.y}}px; width: {{u26.w}}px; height: {{u26.h}}px;"></image>
-    <image show="{{u27.on}}" src="{{u27.src}}" style="left: {{u27.x}}px; top: {{u27.y}}px; width: {{u27.w}}px; height: {{u27.h}}px;"></image>
-    <image show="{{u28.on}}" src="{{u28.src}}" style="left: {{u28.x}}px; top: {{u28.y}}px; width: {{u28.w}}px; height: {{u28.h}}px;"></image>
-    <image show="{{u29.on}}" src="{{u29.src}}" style="left: {{u29.x}}px; top: {{u29.y}}px; width: {{u29.w}}px; height: {{u29.h}}px;"></image>
-    <image show="{{u30.on}}" src="{{u30.src}}" style="left: {{u30.x}}px; top: {{u30.y}}px; width: {{u30.w}}px; height: {{u30.h}}px;"></image>
-    <image show="{{u31.on}}" src="{{u31.src}}" style="left: {{u31.x}}px; top: {{u31.y}}px; width: {{u31.w}}px; height: {{u31.h}}px;"></image>
-    <image show="{{u32.on}}" src="{{u32.src}}" style="left: {{u32.x}}px; top: {{u32.y}}px; width: {{u32.w}}px; height: {{u32.h}}px;"></image>
-    <image show="{{u33.on}}" src="{{u33.src}}" style="left: {{u33.x}}px; top: {{u33.y}}px; width: {{u33.w}}px; height: {{u33.h}}px;"></image>
-    <image show="{{u34.on}}" src="{{u34.src}}" style="left: {{u34.x}}px; top: {{u34.y}}px; width: {{u34.w}}px; height: {{u34.h}}px;"></image>
-    <image show="{{u35.on}}" src="{{u35.src}}" style="left: {{u35.x}}px; top: {{u35.y}}px; width: {{u35.w}}px; height: {{u35.h}}px;"></image>
-    <image show="{{u36.on}}" src="{{u36.src}}" style="left: {{u36.x}}px; top: {{u36.y}}px; width: {{u36.w}}px; height: {{u36.h}}px;"></image>
-    <image show="{{u37.on}}" src="{{u37.src}}" style="left: {{u37.x}}px; top: {{u37.y}}px; width: {{u37.w}}px; height: {{u37.h}}px;"></image>
-    <image show="{{u38.on}}" src="{{u38.src}}" style="left: {{u38.x}}px; top: {{u38.y}}px; width: {{u38.w}}px; height: {{u38.h}}px;"></image>
-    <image show="{{u39.on}}" src="{{u39.src}}" style="left: {{u39.x}}px; top: {{u39.y}}px; width: {{u39.w}}px; height: {{u39.h}}px;"></image>
-    <image show="{{u40.on}}" src="{{u40.src}}" style="left: {{u40.x}}px; top: {{u40.y}}px; width: {{u40.w}}px; height: {{u40.h}}px;"></image>
-    <image show="{{u41.on}}" src="{{u41.src}}" style="left: {{u41.x}}px; top: {{u41.y}}px; width: {{u41.w}}px; height: {{u41.h}}px;"></image>
-    <image show="{{u42.on}}" src="{{u42.src}}" style="left: {{u42.x}}px; top: {{u42.y}}px; width: {{u42.w}}px; height: {{u42.h}}px;"></image>
-    <image show="{{u43.on}}" src="{{u43.src}}" style="left: {{u43.x}}px; top: {{u43.y}}px; width: {{u43.w}}px; height: {{u43.h}}px;"></image>
-    <image show="{{u44.on}}" src="{{u44.src}}" style="left: {{u44.x}}px; top: {{u44.y}}px; width: {{u44.w}}px; height: {{u44.h}}px;"></image>
-    <image show="{{u45.on}}" src="{{u45.src}}" style="left: {{u45.x}}px; top: {{u45.y}}px; width: {{u45.w}}px; height: {{u45.h}}px;"></image>
-    <image show="{{u46.on}}" src="{{u46.src}}" style="left: {{u46.x}}px; top: {{u46.y}}px; width: {{u46.w}}px; height: {{u46.h}}px;"></image>
-    <image show="{{u47.on}}" src="{{u47.src}}" style="left: {{u47.x}}px; top: {{u47.y}}px; width: {{u47.w}}px; height: {{u47.h}}px;"></image>
-    <image show="{{u48.on}}" src="{{u48.src}}" style="left: {{u48.x}}px; top: {{u48.y}}px; width: {{u48.w}}px; height: {{u48.h}}px;"></image>
-    <image show="{{u49.on}}" src="{{u49.src}}" style="left: {{u49.x}}px; top: {{u49.y}}px; width: {{u49.w}}px; height: {{u49.h}}px;"></image>
-    <image show="{{u50.on}}" src="{{u50.src}}" style="left: {{u50.x}}px; top: {{u50.y}}px; width: {{u50.w}}px; height: {{u50.h}}px;"></image>
-    <image show="{{u51.on}}" src="{{u51.src}}" style="left: {{u51.x}}px; top: {{u51.y}}px; width: {{u51.w}}px; height: {{u51.h}}px;"></image>
-    <image show="{{u52.on}}" src="{{u52.src}}" style="left: {{u52.x}}px; top: {{u52.y}}px; width: {{u52.w}}px; height: {{u52.h}}px;"></image>
-    <image show="{{u53.on}}" src="{{u53.src}}" style="left: {{u53.x}}px; top: {{u53.y}}px; width: {{u53.w}}px; height: {{u53.h}}px;"></image>
-    <image show="{{u54.on}}" src="{{u54.src}}" style="left: {{u54.x}}px; top: {{u54.y}}px; width: {{u54.w}}px; height: {{u54.h}}px;"></image>
-    <image show="{{u55.on}}" src="{{u55.src}}" style="left: {{u55.x}}px; top: {{u55.y}}px; width: {{u55.w}}px; height: {{u55.h}}px;"></image>
-    <image show="{{u56.on}}" src="{{u56.src}}" style="left: {{u56.x}}px; top: {{u56.y}}px; width: {{u56.w}}px; height: {{u56.h}}px;"></image>
-    <image show="{{u57.on}}" src="{{u57.src}}" style="left: {{u57.x}}px; top: {{u57.y}}px; width: {{u57.w}}px; height: {{u57.h}}px;"></image>
-    <image show="{{u58.on}}" src="{{u58.src}}" style="left: {{u58.x}}px; top: {{u58.y}}px; width: {{u58.w}}px; height: {{u58.h}}px;"></image>
-    <image show="{{u59.on}}" src="{{u59.src}}" style="left: {{u59.x}}px; top: {{u59.y}}px; width: {{u59.w}}px; height: {{u59.h}}px;"></image>
-    <image show="{{u60.on}}" src="{{u60.src}}" style="left: {{u60.x}}px; top: {{u60.y}}px; width: {{u60.w}}px; height: {{u60.h}}px;"></image>
-    <image show="{{u61.on}}" src="{{u61.src}}" style="left: {{u61.x}}px; top: {{u61.y}}px; width: {{u61.w}}px; height: {{u61.h}}px;"></image>
-    <image show="{{u62.on}}" src="{{u62.src}}" style="left: {{u62.x}}px; top: {{u62.y}}px; width: {{u62.w}}px; height: {{u62.h}}px;"></image>
-    <image show="{{u63.on}}" src="{{u63.src}}" style="left: {{u63.x}}px; top: {{u63.y}}px; width: {{u63.w}}px; height: {{u63.h}}px;"></image>
-    <image show="{{u64.on}}" src="{{u64.src}}" style="left: {{u64.x}}px; top: {{u64.y}}px; width: {{u64.w}}px; height: {{u64.h}}px;"></image>
-    <image show="{{u65.on}}" src="{{u65.src}}" style="left: {{u65.x}}px; top: {{u65.y}}px; width: {{u65.w}}px; height: {{u65.h}}px;"></image>
-    <image show="{{u66.on}}" src="{{u66.src}}" style="left: {{u66.x}}px; top: {{u66.y}}px; width: {{u66.w}}px; height: {{u66.h}}px;"></image>
-    <image show="{{u67.on}}" src="{{u67.src}}" style="left: {{u67.x}}px; top: {{u67.y}}px; width: {{u67.w}}px; height: {{u67.h}}px;"></image>
-    <image show="{{u68.on}}" src="{{u68.src}}" style="left: {{u68.x}}px; top: {{u68.y}}px; width: {{u68.w}}px; height: {{u68.h}}px;"></image>
-    <image show="{{u69.on}}" src="{{u69.src}}" style="left: {{u69.x}}px; top: {{u69.y}}px; width: {{u69.w}}px; height: {{u69.h}}px;"></image>
-    <image show="{{u70.on}}" src="{{u70.src}}" style="left: {{u70.x}}px; top: {{u70.y}}px; width: {{u70.w}}px; height: {{u70.h}}px;"></image>
-    <image show="{{u71.on}}" src="{{u71.src}}" style="left: {{u71.x}}px; top: {{u71.y}}px; width: {{u71.w}}px; height: {{u71.h}}px;"></image>
-    <image show="{{u72.on}}" src="{{u72.src}}" style="left: {{u72.x}}px; top: {{u72.y}}px; width: {{u72.w}}px; height: {{u72.h}}px;"></image>
-    <image show="{{u73.on}}" src="{{u73.src}}" style="left: {{u73.x}}px; top: {{u73.y}}px; width: {{u73.w}}px; height: {{u73.h}}px;"></image>
-    <image show="{{u74.on}}" src="{{u74.src}}" style="left: {{u74.x}}px; top: {{u74.y}}px; width: {{u74.w}}px; height: {{u74.h}}px;"></image>
-    <image show="{{u75.on}}" src="{{u75.src}}" style="left: {{u75.x}}px; top: {{u75.y}}px; width: {{u75.w}}px; height: {{u75.h}}px;"></image>
-    <image show="{{u76.on}}" src="{{u76.src}}" style="left: {{u76.x}}px; top: {{u76.y}}px; width: {{u76.w}}px; height: {{u76.h}}px;"></image>
-    <image show="{{u77.on}}" src="{{u77.src}}" style="left: {{u77.x}}px; top: {{u77.y}}px; width: {{u77.w}}px; height: {{u77.h}}px;"></image>
-    <image show="{{u78.on}}" src="{{u78.src}}" style="left: {{u78.x}}px; top: {{u78.y}}px; width: {{u78.w}}px; height: {{u78.h}}px;"></image>
-    <image show="{{u79.on}}" src="{{u79.src}}" style="left: {{u79.x}}px; top: {{u79.y}}px; width: {{u79.w}}px; height: {{u79.h}}px;"></image>
+    <!-- kalan arayüz görselleri (menü ekranları): liste yalnız ekran değişince yenilenir -->
+    <image for="{{ul}}" src="{{$item.src}}" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></image>
 
     <!-- dokunma alanları en üstte, saydam (ne yaptıkları logic/ui.js yerleşiminden gelir).
          Sayı logic/ui.js içindeki PILL_SLOTS ile aynı olmalı. -->
