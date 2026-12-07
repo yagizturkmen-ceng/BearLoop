@@ -248,11 +248,7 @@ export default {
     },
     play: function () {
         this.setState('play');
-        try {
-            this.draw();
-        } catch (e) {
-            this.logErr('render0', e);
-        }
+        this.draw();
         keepScreen(true);
         this.startWrist();
         this.startLoop();
@@ -351,11 +347,13 @@ export default {
         while (this.acc >= FRAME_MS && n < 3 && this.state === 'play') {
             this.acc -= FRAME_MS;
             n++;
+            var t1 = Date.now();
             try {
                 this.handle(Core.step(G));
             } catch (e) {
                 this.logErr('step', e);
             }
+            this.stepMs = (this.stepMs || 0) + Date.now() - t1;
             if (this.state === 'play' && G.frame % RUN_SAVE_FRAMES === 0 && G.count === 0) {
                 this.saveRun();
             }
@@ -364,19 +362,23 @@ export default {
             this.acc = 0;     // çok geride kaldıysa yetişmeye çalışma
         }
         if (n > 0 && this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower)) {
+            var t0 = Date.now();
             try {
                 this.draw();
             } catch (e2) {
                 this.logErr('render', e2);
             }
+            this.drawMs = (this.drawMs || 0) + Date.now() - t0;
             this.fpsN = (this.fpsN || 0) + 1;
         }
         if (!this.fpsT) {
             this.fpsT = now;
         } else if (now - this.fpsT >= 5000) {
-            console.info('BearLoop fps: ' + Math.round(this.fpsN * 1000 / (now - this.fpsT)) + ', cizim ms: ' + (Date.now() - now));
+            console.info('BearLoop fps ' + Math.round(this.fpsN * 1000 / (now - this.fpsT)) + ' draw ' + Math.round(this.drawMs / (this.fpsN || 1)) + 'ms step ' + Math.round(this.stepMs / (this.fpsN || 1)) + 'ms');
             this.fpsT = now;
             this.fpsN = 0;
+            this.drawMs = 0;
+            this.stepMs = 0;
         }
     },
     // Saatte hata yerini log'da görmek için (her yer için bir kez)
@@ -384,7 +386,7 @@ export default {
         this.errSeen = this.errSeen || {};
         if (!this.errSeen[where]) {
             this.errSeen[where] = 1;
-            console.error('BearLoop ' + where + ' @' + this.at + '/' + Core.DBG.at + ': ' + e);
+            console.error('BearLoop ' + where + ': ' + e);
         }
     },
     handle: function (events) {
@@ -454,13 +456,13 @@ export default {
     },
     // 'render' adı saatin çerçevesinde ayrılmış (çağrılınca "Expected a function"), bu yüzden draw
     draw: function () {
-        this.at = 'view';
         var v = Core.view(G);
-        this.at = 'bind';
         if (v.bg !== this.bgSrc) {
             this.bgSrc = v.bg;
         }
-        if (v.bear.src !== this.bearSrc) {
+        // koşu karesi her 2 çizimde bir değişir (her yeni görsel saatte PNG çözümü demek)
+        this.nDraw = (this.nDraw || 0) + 1;
+        if (v.bear.src !== this.bearSrc && (this.nDraw % 2 === 0 || v.bear.src.indexOf('_r') < 0)) {
             this.bearSrc = v.bear.src;
         }
         this.playerX = v.bear.x;
@@ -475,11 +477,8 @@ export default {
             this.beesX = v.bees.x;
             this.beesY = v.bees.y;
         }
-        this.at = 'items';
         this.fillSlots('i', this.itemPool, v.items);
-        this.at = 'trees';
         this.fillSlots('t', this.treePool, v.trees);
-        this.at = 'marks';
         this.hud = v.hud;
         this.hasShield = v.hud.shield;
         this.hasMagnet = v.hud.magnet;
@@ -488,19 +487,21 @@ export default {
         if (this.showCount) {
             this.countSrc = '/common/count_' + v.hud.count + '.png';
         }
-        this.at = 'ui';
         this.renderUi();
-        this.at = '';
     },
     renderUi: function () {
         var h = this.hud || { score: 0, honey: 0, tip: '' };
-        var sig = this.state + '|' + G.score + '|' + h.honey + '|' + h.tip + '|' + h.note + '|' + !!h.close + '|' +
+        // skor rakamları her 3 çizimde bir yenilenir
+        if (this.nDraw % 3 === 0 || this.state !== 'play' || this.shownScore === undefined) {
+            this.shownScore = G.score;
+        }
+        var sig = this.state + '|' + this.shownScore + '|' + h.honey + '|' + h.tip + '|' + h.note + '|' + !!h.close + '|' +
             JSON.stringify(h.mini || 0) + '|' + h.left + '|' + h.ltr;
         if (sig === this.uiSig) {
             return;
         }
         this.uiSig = sig;
-        var lay = Ui.layout({ screen: this.state === 'pause' ? 'pause' : 'play', lang: this.set.lang, score: G.score,
+        var lay = Ui.layout({ screen: this.state === 'pause' ? 'pause' : 'play', lang: this.set.lang, score: this.shownScore,
             honey: h.honey, tip: h.tip, note: h.note, close: !!h.close, mini: h.mini,
             left: h.left === undefined ? -1 : h.left, ltr: h.ltr });
         for (var i = 0; i < N_U; i++) {
