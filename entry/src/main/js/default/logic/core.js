@@ -338,6 +338,22 @@ function end(s, reason, ev) {
     ev.push('gameover');
 }
 
+// Küçükten büyüğe sıralama (yerinde). Saatin JS motoru sort(karşılaştırıcı) ile
+// "Expected a function" hatası verdiği için Array.sort kullanılmaz.
+function isort(arr, val) {
+    for (var i = 1; i < arr.length; i++) {
+        var x = arr[i];
+        var vx = val(x);
+        var j = i - 1;
+        while (j >= 0 && val(arr[j]) > vx) {
+            arr[j + 1] = arr[j];
+            j--;
+        }
+        arr[j + 1] = x;
+    }
+    return arr;
+}
+
 // Oyun bittikten sonra bir kez devam: yakın engeller temizlenir, kısa kalkan verilir
 function revive(s) {
     if (!s.over || s.revived) {
@@ -908,8 +924,8 @@ function view(s) {
     var shadowW = 70 - Math.round(lift / 2);
 
     var items = [];
-    var sorted = s.objs.slice().sort(function (a, b) {
-        return a.z - b.z;
+    var sorted = isort(s.objs.slice(), function (a) {
+        return a.z;
     });
     for (var i = 0; i < sorted.length; i++) {
         var o = sorted[i];
@@ -945,8 +961,8 @@ function view(s) {
     for (var j = 0; j < s.treeZ.length; j++) {
         order.push(j);
     }
-    order.sort(function (a, b) {
-        return s.treeZ[a] - s.treeZ[b];
+    isort(order, function (a) {
+        return s.treeZ[a];
     });
     for (var q = 0; q < order.length; q++) {
         var tz = s.treeZ[order[q]];

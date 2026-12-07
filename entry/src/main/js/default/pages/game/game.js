@@ -317,12 +317,28 @@ export default {
         }
     },
     tick: function () {
-        this.handle(Core.step(this.game));
+        try {
+            this.handle(Core.step(this.game));
+        } catch (e) {
+            this.logErr('step', e);
+        }
         if (this.state === 'play' && this.game.frame % RUN_SAVE_FRAMES === 0 && this.game.count === 0) {
             this.saveRun();
         }
         if (this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower)) {
-            this.render();
+            try {
+                this.render();
+            } catch (e2) {
+                this.logErr('render', e2);
+            }
+        }
+    },
+    // Saatte hata yerini log'da görmek için (her yer için bir kez)
+    logErr: function (where, e) {
+        this.errSeen = this.errSeen || {};
+        if (!this.errSeen[where]) {
+            this.errSeen[where] = 1;
+            console.error('BearLoop ' + where + ': ' + e);
         }
     },
     handle: function (events) {
@@ -367,7 +383,7 @@ export default {
         });
     },
 
-    fill: function (prefix, pool, list) {
+    fillSlots: function (prefix, pool, list) {
         var ids = [];
         var i;
         for (i = 0; i < list.length; i++) {
@@ -410,8 +426,8 @@ export default {
             this.beesX = v.bees.x;
             this.beesY = v.bees.y;
         }
-        this.fill('i', this.itemPool, v.items);
-        this.fill('t', this.treePool, v.trees);
+        this.fillSlots('i', this.itemPool, v.items);
+        this.fillSlots('t', this.treePool, v.trees);
         this.mk = v.marks;
         this.hud = v.hud;
         this.hasShield = v.hud.shield;
