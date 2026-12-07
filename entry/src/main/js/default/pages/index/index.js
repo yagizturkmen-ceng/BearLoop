@@ -1,30 +1,35 @@
 // BearLoop - Huawei Watch GT4 çizim ve platform katmanı
-// Oyun mantığı logic/core.js içinde; bu dosya yalnızca zamanlayıcı, girişler,
-// depolama, titreşim ve ekran bağlamalarıyla ilgilenir.
+// Menü, oyun sonu, kayıt ve alt ekranlar. Koşunun kendisi pages/game sayfasında.
 import storage from '@system.storage';
 import vibrator from '@system.vibrator';
 import app from '@system.app';
-import brightness from '@system.brightness';
 import sensor from '@system.sensor';
 import file from '@system.file';
 import configuration from '@system.configuration';
-import battery from '@system.battery';
-var audio = null;   // GT4'ün lite SDK'sında @system.audio yok (derleyici modülü bulamıyor): ses kapalı
-// Oyun modülleri app.js'te yüklenir (sayfa boyut sınırı); onInit'te this.$app.$def.L'den alınır
-var Core, Save, Slots, Ui, Tasks, Outfits, Power, Progress, Perf, Steps, Meta, Sound;
-function useLib(L) {
-    Core = L.Core; Save = L.Save; Slots = L.Slots; Ui = L.Ui; Tasks = L.Tasks; Outfits = L.Outfits;
-    Power = L.Power; Progress = L.Progress; Perf = L.Perf; Steps = L.Steps; Meta = L.Meta; Sound = L.Sound;
+import router from '@system.router';
+import Save from '../../logic/save.js';
+import Ui from '../../logic/ui.js';
+import Tasks from '../../logic/tasks.js';
+import Outfits from '../../logic/outfits.js';
+import Progress from '../../logic/progress.js';
+import Steps from '../../logic/steps.js';
+import Meta from '../../logic/meta.js';
+// Koşu pages/game sayfasında (saatin 48 KB sayfa sınırı). Bu sayfa menü, kayıt ve oyun sonu.
+// İki sayfa dosyayla konuşur: go.json (menü -> oyun), res.json (oyun -> menü), bkz. pages/game/game.js
+var GO_FILE = 'internal://app/go.json';
+var RES_FILE = 'internal://app/res.json';
+// logic/core.js ile aynı olmalı (test/split.test.cjs denetler)
+var BIOMES = ['a', 'b', 'c', 'd'];
+var REVIVE_COST = 30;
+function powerFrames(level) {
+    return 250 + 50 * level;
 }
-// Yuva sayıları: logic/core.js (ITEM/TREE/MARK_SLOTS) ve logic/ui.js (PILL_SLOTS) ile aynı olmalı
-var N_ITEM = 12, N_TREE = 6, N_MARK = 8, N_PILL = 8;
-var N_UFIX = 18;   // ilk 18 arayüz görseli sabit yuvada (koşu ekranı), kalanı 'ul' listesinde
+var N_PILL = 8;
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
 var SLOT = { a: 'internal://app/save_a.json', b: 'internal://app/save_b.json' };
 var RUN_FILE = 'internal://app/run.json';   // yarım kalan koşu
-var RUN_SAVE_FRAMES = 250;                  // koşu sırasında ~10 sn'de bir
 var START_DELAY_MS = 60;
 var BEST_KEY = 'bearloop_best';
 var TOTAL_KEY = 'bearloop_honey_total';
@@ -44,25 +49,20 @@ function readText(uri, done) {
         done('');
     }
 }
-function writeText(uri, text) {
-    try {
-        file.writeText({ uri: uri, text: text, fail: function () {} });
-    } catch (e) {
-        // dosya yazılamazsa eski anahtarlardaki yedek kalır
+function writeText(uri, text, done) {
+    var called = false;
+    function fin() {
+        if (!called) {
+            called = true;
+            if (done) {
+                done();
+            }
+        }
     }
-}
-
-var WRIST_Z = 4;             // ekran yukarı bakmıyorsa (|z| < 4 m/s²) bilek inmiş sayılır
-var WRIST_SAMPLES = 3;       // 'normal' aralıkta ~0.6 sn üst üste
-var FLICK_G = 17;            // bilekle zıplama: ivme büyüklüğü bunu aşınca (yerçekimi ~9.8)
-var FLICK_GAP = 450;         // iki bilek zıplaması arası en az ms
-
-// Koşu sırasında ekran kararmasın; menüde ve duraklatmada normale dön
-function keepScreen(on) {
     try {
-        brightness.setKeepScreenOn({ keepScreenOn: on });
+        file.writeText({ uri: uri, text: text, success: fin, fail: fin });
     } catch (e) {
-        // desteklenmiyorsa sessizce geç
+        fin();   // dosya yazılamazsa eski anahtarlardaki yedek kalır
     }
 }
 
@@ -110,23 +110,10 @@ function buzz(vib, kind) {
     }
 }
 
-// Sabit görsel yuvaları: i0..i11 (nesneler), t0..t5 (ağaçlar), m0..m7 (yol izleri)
+// Arayüz görselleri tek listede (ekran değişince yenilenir), dokunma alanları p0..p7
 function slotData(data) {
-    var k;
-    for (k = 0; k < N_ITEM; k++) {
-        data['i' + k] = { on: false, src: '/common/rock_0.png', x: 0, y: 0, w: 4, h: 4 };
-    }
-    for (k = 0; k < N_TREE; k++) {
-        data['t' + k] = { on: false, src: '/common/tree_a_0.png', x: 0, y: 0, w: 4, h: 4 };
-    }
-    for (k = 0; k < N_MARK; k++) {
-        data['m' + k] = { on: false, x: 0, y: 0, w: 2, h: 3 };
-    }
-    for (k = 0; k < N_UFIX; k++) {
-        data['u' + k] = { on: false, src: '/common/t/hud_0.png', x: 0, y: 0, w: 4, h: 4 };
-    }
     data.ul = [];
-    for (k = 0; k < N_PILL; k++) {
+    for (var k = 0; k < N_PILL; k++) {
         data['p' + k] = { on: false, x: 0, y: 0, w: 4, h: 4 };
     }
     return data;
@@ -175,33 +162,12 @@ export default {
         canRevive: false,
         message: '',
         bgSrc: '/common/bg_a.png',
-        bearSrc: '/common/bear_r0.png',
-        playerX: 195,
-        playerY: 268,
-        bearW: 76,
-        bearH: 112,
-        shadowX: 198,
-        shadowW: 70,
-        showBees: false,
-        beesSrc: '/common/bees_0.png',
-        beesX: 158,
-        beesY: 376,
-        hasShield: false,
-        hasMagnet: false,
-        hasX2: false,
         hasRun: false,
-        noRun: true,
-        showCount: false,
-        countSrc: '/common/count_3.png'
+        noRun: true
     }),
 
     onInit: function () {
-        useLib(this.$app.$def.L);
-        this.timer = null;
         this.startTimer = null;
-        this.itemPool = Slots.create(Core.C.ITEM_SLOTS);
-        this.treePool = Slots.create(Core.C.TREE_SLOTS);
-        this.slotTmp = [];
         this.pillAct = [];
         this.shopIdx = 0;
         this.shopTab = 'outfit';
@@ -210,26 +176,15 @@ export default {
         this.taskHoney = 0;
         this.lang = 'tr';
         this.ignoreTapUntil = 0;
-        this.lowPower = false;
-        this.ticks = 0;
-        this.perf = Perf.create(FRAME_MS);
-        try {
-            this.snd = Sound.create(audio);
-        } catch (e) {
-            this.snd = Sound.create(null);   // ses arayüzü yok: sessiz
-        }
-        this.perfLow = false;
+        this.state = 'menu';
         this.stepHoney = 0;
         this.hiveHoney = 0;
         this.lvlUp = 0;
         this.seasonGot = 0;
         this.overBest = undefined;
-        this.game = Core.newGame();
+        this.overSnap = '';
+        this.runText = '';
         this.loadSaved();
-        if (this.save && this.game.score === 0) {
-            this.game.biome = this.save.settings.theme;   // menünün arkasında seçili sahne
-        }
-        this.render();
     },
     onShow: function () {
         swipeExit(this.state === 'menu');
@@ -239,16 +194,11 @@ export default {
         this.readSteps();
     },
     onHide: function () {
-        this.pause();
         swipeExit(true);
     },
     onDestroy: function () {
         swipeExit(true);
         this.cancelStart();
-        this.saveRun();
-        this.stopLoop();
-        this.stopWrist();
-        keepScreen(false);
     },
 
     // ---------------- kayıt ----------------
@@ -259,13 +209,14 @@ export default {
             readText(SLOT.b, function (tb) {
                 if (ta || tb) {
                     self.applySave(Save.pick(ta, tb));
+                    self.readResult();
                 } else {
                     self.loadLegacy();
                 }
             });
         });
         readText(RUN_FILE, function (t) {
-            self.runText = Core.restore(t) ? t : '';
+            self.runText = t && t.charAt(0) === '{' ? t : '';   // geçersizse oyun sayfası yeni koşu açar
             self.setRun(!!self.runText);
         });
     },
@@ -290,6 +241,7 @@ export default {
     applySave: function (sv) {
         this.save = sv;
         this.lang = sv.settings.lang || systemLang();
+        this.showBg(sv.settings.theme);
         this.renderUi();
         this.best = sv.best;
         this.totalHoney = sv.honey;
@@ -302,16 +254,44 @@ export default {
         storage.set({ key: BEST_KEY, value: String(this.best) });
         storage.set({ key: TOTAL_KEY, value: String(this.totalHoney) });
     },
-    // Yarım kalan koşu: duraklatınca, kapanırken ve koşu sırasında arada bir
-    saveRun: function () {
-        if ((this.state === 'play' || this.state === 'pause') && !this.game.over) {
-            writeText(RUN_FILE, Core.snapshot(this.game));
-        }
-    },
     clearRun: function () {
         this.runText = '';
         this.setRun(false);
-        writeText(RUN_FILE, '');
+    },
+    showBg: function (t) {
+        var src = '/common/bg_' + (this.save && this.save.settings.amoled && t === 'c' ? 'k' : t) + '.png';
+        if (src !== this.bgSrc) {
+            this.bgSrc = src;
+        }
+    },
+    // Oyun sayfasına geç: ayarlar ve koşu bilgisi go.json'da
+    go: function (mode, opts, snap) {
+        var s = this.save.settings;
+        if (this.leaving) {
+            return;
+        }
+        this.leaving = true;
+        this.cancelStart();
+        var text = JSON.stringify({ set: { vib: s.vib, wrist: !!s.wrist, lang: this.lang }, mode: mode, opts: opts || {}, snap: snap || '' });
+        writeText(GO_FILE, text, function () {
+            router.replace({ uri: 'pages/game/game' });
+        });
+    },
+    // Oyun sayfasından dönüş: koşunun sonucunu bir kez işle
+    readResult: function () {
+        var self = this;
+        readText(RES_FILE, function (t) {
+            var r = null;
+            try {
+                r = t ? JSON.parse(t) : null;
+            } catch (e) {
+                r = null;
+            }
+            if (r && typeof r.score === 'number') {
+                writeText(RES_FILE, '');
+                self.finish(r);
+            }
+        });
     },
     setRun: function (on) {
         this.hasRun = on;
@@ -324,11 +304,7 @@ export default {
         if (Date.now() < this.ignoreTapUntil) {
             return;
         }
-        if (this.state === 'play') {
-            this.send('jump');
-        } else if (this.state === 'pause') {
-            this.resume();
-        } else if (this.state !== 'settings') {
+        if (this.state === 'menu' || this.state === 'over') {
             this.queueStart();
         }
     },
@@ -353,16 +329,8 @@ export default {
         if (this.state !== 'menu' || !this.runText) {
             return;
         }
-        this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
-        var g = Core.restore(this.runText);
-        if (!g) {
-            this.clearRun();
-            return;
-        }
-        this.game = g;
-        this.message = '';
-        this.play();
+        this.go('resume', null, this.runText);
     },
     // Düğmeler: yerleşim her ekranda hangi düğmenin ne yaptığını söyler (logic/ui.js)
     onP0: function () {
@@ -429,9 +397,6 @@ export default {
         } else if (act === 'wrist' || act === 'amoled' || act === 'sound') {
             this.save.settings[act] = !this.save.settings[act];
             this.saveAll();
-            if (act === 'sound') {
-                this.sfx('honey');    // açınca örnek ses
-            }
             this.renderUi();
         } else if (act === 'tasks' || act === 'shop') {
             if (act === 'shop') {
@@ -451,7 +416,7 @@ export default {
             this.previewTheme(this.shopTab === 'theme' ? this.themeSel : this.save.settings.theme);
             this.renderUi();
         } else if (act === 'tprev' || act === 'tnext') {
-            var tl = Core.C.BIOMES;
+            var tl = BIOMES;
             this.themeSel = tl[(tl.indexOf(this.themeSel) + (act === 'tnext' ? 1 : tl.length - 1)) % tl.length];
             this.previewTheme(this.themeSel);
             this.renderUi();
@@ -471,10 +436,6 @@ export default {
             this.setState('ach');
         } else if (act === 'aprev' || act === 'anext') {
             this.stepAch(act === 'anext' ? 1 : -1);
-        } else if (act === 'resume') {
-            if (this.state === 'pause') {
-                this.resume();
-            }
         } else if (act === 'tutorial') {
             this.onTutorial();
         } else if (act === 'revive') {
@@ -508,68 +469,28 @@ export default {
         }
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
-        this.clearRun();
-        this.game = Core.newGame({ tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus,
+        this.go('new', { tutorial: true, outfit: this.save.outfit, easy: this.save.settings.easy, up: this.save.up, bonus: this.save.bonus,
             theme: this.save.settings.theme });
-        this.message = '';
-        this.play();
     },
     onSwipe: function (e) {
         var d = e.direction;
-        if (this.state !== 'play') {
-            if (d === 'right' && this.state === 'menu') {
-                app.terminate();
-            } else if (d === 'right' && this.state !== 'over' && this.state !== 'pause') {
-                this.goBack();
-            } else if (this.state === 'ach' && d === 'left') {
-                this.stepAch(1);
-            }
-            return;
-        }
-        if (d === 'left') {
-            this.send('left');
-        } else if (d === 'right') {
-            this.send('right');
-        } else if (d === 'up') {
-            this.send('jump');
-        } else if (d === 'down') {
-            this.send('slide');
+        if (d === 'right' && this.state === 'menu') {
+            app.terminate();
+        } else if (d === 'right' && this.state !== 'over') {
+            this.goBack();
+        } else if (this.state === 'ach' && d === 'left') {
+            this.stepAch(1);
         }
     },
-    onLongPress: function () {
-        if (this.state === 'play') {
-            this.send('hold');   // öğreticinin son adımı uzun basmayı öğretir
-        }
-        this.pause();
-    },
+    // Oyun sonunda bir kez devam: bal burada düşülür, koşu oyun sayfasında sürer
     onRevive: function () {
-        if (this.state !== 'over' || !this.canRevive) {
+        if (this.state !== 'over' || !this.canRevive || !this.overSnap) {
             return;
         }
-        this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
-        if (!Core.revive(this.game)) {
-            return;
-        }
-        this.totalHoney -= Core.C.REVIVE_COST;
+        this.totalHoney -= REVIVE_COST;
         this.saveAll();
-        this.play();          // çekirdek devamda 3-2-1 sayar
-    },
-    send: function (action) {
-        var g = this.game;
-        var j = g.nJump, sl = g.nSlide;
-        var ev = Core.input(g, action);
-        if (g.nJump > j) {
-            this.sfx('jump');
-        } else if (g.nSlide > sl) {
-            this.sfx('slide');
-        }
-        this.handle(ev);
-    },
-    sfx: function (name) {
-        if (this.snd && this.save) {
-            Sound.play(this.snd, name, this.save.settings.sound, Date.now());
-        }
+        this.go('revive', null, this.overSnap);
     },
 
     // ---------------- akış ----------------
@@ -580,7 +501,6 @@ export default {
         this.state = st;
         this.showPanel = st === 'menu' || st === 'over' || st === 'settings' || st === 'tasks' || st === 'shop' ||
             st === 'stats' || st === 'ach' || st === 'boost' || st === 'recs' || st === 'more';
-        this.showSmall = st === 'pause';
         this.renderUi();
     },
     startGame: function (boost, challenge) {
@@ -588,7 +508,6 @@ export default {
         this.hiveHoney = 0;
         this.lvlUp = 0;
         this.seasonGot = 0;
-        this.clearRun();
         var day = Tasks.dayKey(new Date());
         var ev = Meta.eventOf(day);
         var theme = this.save.settings.theme;
@@ -597,76 +516,10 @@ export default {
         } else if (ev === 'winter') {
             theme = 'd';
         }
-        this.game = Core.newGame({ tutorial: !this.save.tut && !challenge, outfit: this.save.outfit, easy: this.save.settings.easy && !challenge,
+        this.go('new', { tutorial: !this.save.tut && !challenge, outfit: this.save.outfit, easy: this.save.settings.easy && !challenge,
             up: this.save.up, bonus: challenge ? 0 : this.save.bonus, theme: challenge ? 'a' : theme, event: challenge ? '' : ev,
             boost: boost || '', challenge: !!challenge, amoled: this.save.settings.amoled,
             seed: challenge ? Meta.challengeSeed(day) : 0 });
-        this.message = '';
-        this.play();
-    },
-    play: function () {
-        this.setState('play');
-        this.render();
-        keepScreen(true);
-        this.startWrist();
-        this.startLoop();
-    },
-    // Uzun basınca, bilek inince ya da uygulama arka plana geçince
-    pause: function () {
-        if (this.state !== 'play') {
-            return;
-        }
-        this.stopLoop();
-        this.stopWrist();
-        keepScreen(false);
-        this.setState('pause');
-        this.saveRun();
-    },
-    // Dokununca 3-2-1 geri sayımla devam
-    resume: function () {
-        Core.countdown(this.game);
-        this.play();
-    },
-
-    // ---------------- bilek indirme algılama ----------------
-    startWrist: function () {
-        var self = this;
-        this.lowSamples = 0;
-        this.lastFlick = 0;
-        var flick = this.save && this.save.settings.wrist;
-        try {
-            sensor.subscribeAccelerometer({
-                interval: flick ? 'game' : 'normal',   // bilekle zıplama hızlı örnek ister
-                success: function (d) {
-                    if (flick && self.state === 'play') {
-                        var g2 = d.x * d.x + d.y * d.y + d.z * d.z;
-                        var now = Date.now();
-                        if (g2 > FLICK_G * FLICK_G && now - self.lastFlick > FLICK_GAP) {
-                            self.lastFlick = now;
-                            self.send('jump');
-                        }
-                    }
-                    if (Math.abs(d.z) < WRIST_Z) {
-                        self.lowSamples++;
-                        if (self.lowSamples >= (flick ? WRIST_SAMPLES * 10 : WRIST_SAMPLES)) {
-                            self.pause();
-                        }
-                    } else {
-                        self.lowSamples = 0;
-                    }
-                },
-                fail: function () {}
-            });
-        } catch (e) {
-            // ivmeölçer yoksa yalnızca uzun basma ve arka plan duraklatır
-        }
-    },
-    stopWrist: function () {
-        try {
-            sensor.unsubscribeAccelerometer();
-        } catch (e) {
-            // abone değilse sorun değil
-        }
     },
     // Adım sayacını bir kez oku, farkı bala çevir (sensör sürekli açık kalmaz)
     readSteps: function () {
@@ -704,84 +557,19 @@ export default {
         this.renderUi();
     },
 
-    // Pil durumunu sor; cevap gelene kadar önceki değer geçerli
-    checkBattery: function () {
-        var self = this;
-        try {
-            battery.getStatus({
-                success: function (data) {
-                    self.lowPower = Power.isLow(data);
-                }
-            });
-        } catch (e) {
-            this.lowPower = false;
-        }
-    },
     vibMode: function () {
-        return Power.vib(this.save.settings.vib, this.lowPower);
+        return this.save.settings.vib;
     },
-    startLoop: function () {
-        var self = this;
-        this.stopLoop();
-        this.checkBattery();
-        this.timer = setInterval(function () {
-            self.tick();
-        }, FRAME_MS);
-    },
-    stopLoop: function () {
-        Perf.pause(this.perf);
-        if (this.timer !== null) {
-            clearInterval(this.timer);
-            this.timer = null;
+    // Oyun sayfasının yazdığı sonuç: rekor, görevler, istatistik, başarım, kayıt
+    finish: function (g) {
+        if (g.tut) {
+            this.save.tut = 1;
         }
-    },
-    tick: function () {
-        var pf = Perf.tick(this.perf, Date.now());
-        if (pf && pf.low !== this.perfLow) {
-            // yalnızca kalite değişince yaz (hilog / DevEco konsolunda görünür)
-            this.perfLow = pf.low;
-            console.info('BearLoop kare: ' + pf.avg + ' ms, ' + (pf.low ? 'düşük kalite' : 'normal'));
-        }
-        this.handle(Core.step(this.game));
-        if (this.state === 'play' && this.game.frame % RUN_SAVE_FRAMES === 0 && this.game.count === 0) {
-            this.saveRun();
-        }
-        if (this.state !== 'play' || Power.shouldRender(this.ticks++, this.lowPower || this.perf.low)) {
-            this.render();
-        }
-    },
-
-    // Çekirdekten gelen olaylar: titreşim ve oyun sonu
-    handle: function (events) {
-        for (var i = 0; i < events.length; i++) {
-            var e = events[i];
-            if (Sound.EVENT_SFX[e] && e !== 'gameover') {
-                this.sfx(Sound.EVENT_SFX[e]);     // oyun sonu sesi finish()'te (rekor ya da çarpma)
-            }
-            if (e === 'stumble') {
-                buzz(this.vibMode(), 'stumble');
-            } else if (e === 'shieldBreak' || e === 'power' || e === 'tip' || e === 'tick' || e === 'close' || e === 'mini') {
-                buzz(this.vibMode(), 'tap');
-            } else if (e === 'go') {
-                buzz(this.vibMode(), 'go');
-            } else if (e === 'tutDone') {
-                this.save.tut = 1;
-                this.saveAll();
-            } else if (e === 'gameover') {
-                this.finish();
-            }
-        }
-    },
-    finish: function () {
-        this.stopLoop();
-        this.stopWrist();
-        keepScreen(false);
-        this.clearRun();
-        var g = this.game;
+        this.overSnap = g.snap || '';
         var day = Tasks.dayKey(new Date());
+        this.lastScore = g.score;
         this.runHoney = g.honey;
         this.totalHoney += g.honey;
-        g.honey = 0;
         this.overBest = undefined;
         if (g.chal) {
             // günlük parkur: rekor ve rekor listesi ayrı; günün en iyisi tutulur
@@ -789,10 +577,8 @@ export default {
             this.overBest = this.save.chal.best;
             this.message = g.overReason === 'finish' ? 'finish' : (g.overReason === 'bees' ? 'bees' : 'hit');
             buzz(this.vibMode(), better ? 'best' : 'over');
-            this.sfx(better ? 'best' : 'over');
         } else {
             buzz(this.vibMode(), g.score > this.best ? 'best' : 'over');
-            this.sfx(g.score > this.best ? 'best' : 'over');
             Meta.addRecord(this.save, g.score, day);
             if (g.score > this.best) {
                 this.best = g.score;
@@ -830,75 +616,8 @@ export default {
             this.lvlUp = up.levels;
         }
         this.saveAll();
-        this.canRevive = !g.revived && !g.chal && this.totalHoney >= Core.C.REVIVE_COST;
+        this.canRevive = !g.revived && !g.chal && !!this.overSnap && this.totalHoney >= REVIVE_COST;
         this.setState('over');
-        this.render();
-    },
-
-    // Nesneleri sabit yuvalara yerleştir; boş kalan yuvalar gizlenir
-    fill: function (prefix, pool, list) {
-        var ids = [];
-        var i;
-        for (i = 0; i < list.length; i++) {
-            ids.push(list[i].id);
-        }
-        var at = Slots.assign(pool, ids);
-        var tmp = this.slotTmp;
-        for (i = 0; i < pool.n; i++) {
-            tmp[i] = null;
-        }
-        for (i = 0; i < at.length; i++) {
-            tmp[at[i]] = list[i];
-        }
-        for (i = 0; i < pool.n; i++) {
-            var sl = this[prefix + i];
-            if (tmp[i]) {
-                put(sl, tmp[i]);
-            } else if (sl.on) {
-                sl.on = false;
-            }
-        }
-    },
-
-    // Çekirdeğin çizim modelini ekran bağlamalarına aktar
-    render: function () {
-        var v = Core.view(this.game);
-        if (v.bg !== this.bgSrc) {
-            this.bgSrc = v.bg;
-        }
-        if (v.bear.src !== this.bearSrc) {
-            this.bearSrc = v.bear.src;
-        }
-        this.playerX = v.bear.x;
-        this.playerY = v.bear.y;
-        this.bearW = v.bear.w;
-        this.bearH = v.bear.h;
-        this.shadowX = v.shadow.x;
-        this.shadowW = v.shadow.w;
-        this.showBees = v.bees.show;
-        if (v.bees.show) {
-            this.beesSrc = v.bees.src;
-            this.beesX = v.bees.x;
-            this.beesY = v.bees.y;
-        }
-        this.fill('i', this.itemPool, v.items);
-        this.fill('t', this.treePool, v.trees);
-        for (var m = 0; m < Core.C.MARK_SLOTS; m++) {
-            if (m < v.marks.length) {
-                put(this['m' + m], v.marks[m]);
-            } else if (this['m' + m].on) {
-                this['m' + m].on = false;
-            }
-        }
-        this.hud = v.hud;
-        this.hasShield = v.hud.shield;
-        this.hasMagnet = v.hud.magnet;
-        this.hasX2 = v.hud.x2;
-        this.showCount = v.hud.count > 0;
-        if (this.showCount) {
-            this.countSrc = '/common/count_' + v.hud.count + '.png';
-        }
-        this.renderUi();
     },
 
     // ---------------- dükkân ----------------
@@ -961,7 +680,7 @@ export default {
         for (var i = 0; i < Progress.POWERS.length; i++) {
             var k = Progress.POWERS[i];
             out.push({ id: k, level: this.save.up[k], price: Progress.upPrice(this.save, k),
-                secs: Math.round(Core.powerFrames(this.save.up[k]) * FRAME_MS / 1000) });
+                secs: Math.round(powerFrames(this.save.up[k]) * FRAME_MS / 1000) });
         }
         return out;
     },
@@ -985,11 +704,7 @@ export default {
     },
     // Menü arkasındaki sahneyi verilen temaya çevir (koşu yokken)
     previewTheme: function (t) {
-        if (this.state === 'play' || this.state === 'pause' || !this.game) {
-            return;
-        }
-        this.game.biome = t;
-        this.render();
+        this.showBg(t);
     },
     // Geri: alt ekrandan bir üstüne
     goBack: function () {
@@ -1009,14 +724,14 @@ export default {
 
     // Menü, skor, ipucu ve düğmeler: önceden çizilmiş yazı görselleri sabit yuvalara
     renderUi: function () {
-        var h = this.hud || { score: 0, honey: 0, tip: '' };
+        var h = { score: 0, honey: 0, tip: '' };
         var st = {
             screen: this.state,
             lang: this.lang,
             hasRun: this.hasRun,
             best: this.best,
             total: this.totalHoney,
-            score: this.game ? this.game.score : 0,
+            score: this.lastScore || 0,
             honey: h.honey,
             runHoney: this.runHoney,
             canRevive: this.canRevive,
@@ -1094,25 +809,15 @@ export default {
             extra += '|' + this.save.achNew;
         }
         var i;
-        var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.game ? this.game.score : 0) + '|' +
+        var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.lastScore || 0) + '|' +
             this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0) + '|' + this.stepHoney + '|' + st.hive + st.hiveHoney + st.lvlUp + st.seasonGot + '|' + h.note + h.ltr + h.left + '|' + this.overBest;
         if (sig === this.uiSig) {
             return;          // yalnızca değişince yeniden yerleştir
         }
         this.uiSig = sig;
         var lay = Ui.layout(st);
-        for (i = 0; i < N_UFIX; i++) {
-            if (i < lay.sprites.length) {
-                put(this['u' + i], lay.sprites[i]);
-            } else if (this['u' + i].on) {
-                this['u' + i].on = false;
-            }
-        }
-        var rest = lay.sprites.length > N_UFIX ? lay.sprites.slice(N_UFIX) : [];
-        if (rest.length || this.ul.length) {
-            this.ul = rest;   // menü ekranları: liste yalnız ekran değişince yenilenir
-        }
-        for (i = 0; i < Ui.PILL_SLOTS; i++) {
+        this.ul = lay.sprites;   // liste yalnız ekran ya da değer değişince yenilenir
+        for (i = 0; i < N_PILL; i++) {
             this.pillAct[i] = i < lay.pills.length ? lay.pills[i].act : '';
             if (i < lay.pills.length) {
                 put(this['p' + i], lay.pills[i]);

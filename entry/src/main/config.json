@@ -31,7 +31,8 @@
     "js": [
       {
         "pages": [
-          "pages/index/index"
+          "pages/index/index",
+          "pages/game/game"
         ],
         "name": ".default"
       }

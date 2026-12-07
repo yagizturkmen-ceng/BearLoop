@@ -18,17 +18,25 @@ const HML = fs.readFileSync(path.join(ROOT, 'pages', 'index', 'index.hml'), 'utf
 const BUDGET_TOTAL = 2.5 * 1024 * 1024;  // common/ içindeki tüm PNG'ler
 const BUDGET_FILE = 48 * 1024;           // tek görsel
 
-test('sayfadaki sabit yuva sayıları çekirdekle aynı', () => {
-  const count = (re) => (HML.match(re) || []).length;
+const GAME_HML = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.hml'), 'utf8');
+const UiPlay = load('uiplay.js');
+
+test('oyun sayfasındaki sabit yuva sayıları çekirdekle aynı', () => {
+  const count = (re) => (GAME_HML.match(re) || []).length;
   assert.equal(count(/show="\{\{i\d+\.on\}\}"/g), Core.C.ITEM_SLOTS);
   assert.equal(count(/show="\{\{t\d+\.on\}\}"/g), Core.C.TREE_SLOTS);
   assert.equal(count(/show="\{\{m\d+\.on\}\}"/g), Core.C.MARK_SLOTS);
-  // ilk 18 arayüz görseli sabit yuva (koşu ekranı), kalanı tek 'ul' listesi (menüler)
-  assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), 18);
-  assert.ok(Ui.UI_SLOTS >= 18);
+  assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), UiPlay.UI_SLOTS);
+  assert.equal(count(/show="\{\{p\d+\.on\}\}"/g), UiPlay.PILL_SLOTS);
+  assert.equal(count(/for="/g), 0, 'koşu ekranı for kullanmaz');
+  assert.ok(!/<text/.test(GAME_HML));
+});
+
+test('menü sayfası: görseller tek listede, dokunma alanları yuvada', () => {
+  const count = (re) => (HML.match(re) || []).length;
   assert.equal(count(/show="\{\{p\d+\.on\}\}"/g), Ui.PILL_SLOTS);
   for (let k = 0; k < Ui.PILL_SLOTS; k++) assert.ok(HML.includes(`onclick="onP${k}"`));
-  assert.equal(count(/for="/g), 1, 'yalnız menü listesi for kullanır (sayfa 48 KB sınırı)');
+  assert.equal(count(/for="/g), 1);
   assert.ok(HML.includes('for="{{ul}}"'));
   assert.ok(!/<text/.test(HML), 'yazılar görsel olmalı (saat yalnız sistem yazı tipini gösterir)');
 });
@@ -49,7 +57,7 @@ test('çekirdeğin istediği her görsel common/ içinde var', () => {
     'hud_shield', 'hud_magnet', 'hud_x2'].forEach((n) => need.add(n + '.png'));
   const missing = [...need].filter((f) => !fs.existsSync(path.join(COMMON, f)));
   assert.deepEqual(missing, []);
-  const srcs = HML.match(/\/common\/[\w]+\.png/g) || [];
+  const srcs = (HML + GAME_HML).match(/\/common\/[\w]+\.png/g) || [];
   srcs.forEach((s) => assert.ok(fs.existsSync(path.join(ROOT, s)), s));
 });
 

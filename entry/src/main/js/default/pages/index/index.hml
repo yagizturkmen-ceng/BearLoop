@@ -1,62 +1,10 @@
-<!-- BearLoop - ana sahne (466x466) -->
-<stack class="screen" onclick="onTap" onswipe="onSwipe" onlongpress="onLongPress">
+<!-- BearLoop - menü, oyun sonu ve alt ekranlar (466x466); koşu pages/game -->
+<stack class="screen" onclick="onTap" onswipe="onSwipe">
     <!-- arka plan: koşu ilerledikçe sabah, sonbahar, gece (common/bg_*.png) -->
     <image class="bg" src="{{bgSrc}}"></image>
 
-    <!-- Sabit yuvalar: öğeler her karede yaratılmaz, yalnızca konum/görsel değişir.
-         Yuva sayıları logic/core.js içindeki MARK_SLOTS, TREE_SLOTS, ITEM_SLOTS ile aynı olmalı. -->
-
-    <!-- yol izleri (hareket hissi) -->
-    <div class="mark" show="{{m0.on}}" style="left: {{m0.x}}px; top: {{m0.y}}px; width: {{m0.w}}px; height: {{m0.h}}px;"></div>
-    <div class="mark" show="{{m1.on}}" style="left: {{m1.x}}px; top: {{m1.y}}px; width: {{m1.w}}px; height: {{m1.h}}px;"></div>
-    <div class="mark" show="{{m2.on}}" style="left: {{m2.x}}px; top: {{m2.y}}px; width: {{m2.w}}px; height: {{m2.h}}px;"></div>
-    <div class="mark" show="{{m3.on}}" style="left: {{m3.x}}px; top: {{m3.y}}px; width: {{m3.w}}px; height: {{m3.h}}px;"></div>
-    <div class="mark" show="{{m4.on}}" style="left: {{m4.x}}px; top: {{m4.y}}px; width: {{m4.w}}px; height: {{m4.h}}px;"></div>
-    <div class="mark" show="{{m5.on}}" style="left: {{m5.x}}px; top: {{m5.y}}px; width: {{m5.w}}px; height: {{m5.h}}px;"></div>
-    <div class="mark" show="{{m6.on}}" style="left: {{m6.x}}px; top: {{m6.y}}px; width: {{m6.w}}px; height: {{m6.h}}px;"></div>
-    <div class="mark" show="{{m7.on}}" style="left: {{m7.x}}px; top: {{m7.y}}px; width: {{m7.w}}px; height: {{m7.h}}px;"></div>
-
-    <!-- yol kenarı ağaçları -->
-    <image show="{{t0.on}}" src="{{t0.src}}" style="left: {{t0.x}}px; top: {{t0.y}}px; width: {{t0.w}}px; height: {{t0.h}}px;"></image>
-    <image show="{{t1.on}}" src="{{t1.src}}" style="left: {{t1.x}}px; top: {{t1.y}}px; width: {{t1.w}}px; height: {{t1.h}}px;"></image>
-    <image show="{{t2.on}}" src="{{t2.src}}" style="left: {{t2.x}}px; top: {{t2.y}}px; width: {{t2.w}}px; height: {{t2.h}}px;"></image>
-    <image show="{{t3.on}}" src="{{t3.src}}" style="left: {{t3.x}}px; top: {{t3.y}}px; width: {{t3.w}}px; height: {{t3.h}}px;"></image>
-    <image show="{{t4.on}}" src="{{t4.src}}" style="left: {{t4.x}}px; top: {{t4.y}}px; width: {{t4.w}}px; height: {{t4.h}}px;"></image>
-    <image show="{{t5.on}}" src="{{t5.src}}" style="left: {{t5.x}}px; top: {{t5.y}}px; width: {{t5.w}}px; height: {{t5.h}}px;"></image>
-
-    <!-- engeller, bal ve güç artırıcılar (uzaktan yakına) -->
-    <image show="{{i0.on}}" src="{{i0.src}}" style="left: {{i0.x}}px; top: {{i0.y}}px; width: {{i0.w}}px; height: {{i0.h}}px;"></image>
-    <image show="{{i1.on}}" src="{{i1.src}}" style="left: {{i1.x}}px; top: {{i1.y}}px; width: {{i1.w}}px; height: {{i1.h}}px;"></image>
-    <image show="{{i2.on}}" src="{{i2.src}}" style="left: {{i2.x}}px; top: {{i2.y}}px; width: {{i2.w}}px; height: {{i2.h}}px;"></image>
-    <image show="{{i3.on}}" src="{{i3.src}}" style="left: {{i3.x}}px; top: {{i3.y}}px; width: {{i3.w}}px; height: {{i3.h}}px;"></image>
-    <image show="{{i4.on}}" src="{{i4.src}}" style="left: {{i4.x}}px; top: {{i4.y}}px; width: {{i4.w}}px; height: {{i4.h}}px;"></image>
-    <image show="{{i5.on}}" src="{{i5.src}}" style="left: {{i5.x}}px; top: {{i5.y}}px; width: {{i5.w}}px; height: {{i5.h}}px;"></image>
-    <image show="{{i6.on}}" src="{{i6.src}}" style="left: {{i6.x}}px; top: {{i6.y}}px; width: {{i6.w}}px; height: {{i6.h}}px;"></image>
-    <image show="{{i7.on}}" src="{{i7.src}}" style="left: {{i7.x}}px; top: {{i7.y}}px; width: {{i7.w}}px; height: {{i7.h}}px;"></image>
-    <image show="{{i8.on}}" src="{{i8.src}}" style="left: {{i8.x}}px; top: {{i8.y}}px; width: {{i8.w}}px; height: {{i8.h}}px;"></image>
-    <image show="{{i9.on}}" src="{{i9.src}}" style="left: {{i9.x}}px; top: {{i9.y}}px; width: {{i9.w}}px; height: {{i9.h}}px;"></image>
-    <image show="{{i10.on}}" src="{{i10.src}}" style="left: {{i10.x}}px; top: {{i10.y}}px; width: {{i10.w}}px; height: {{i10.h}}px;"></image>
-    <image show="{{i11.on}}" src="{{i11.src}}" style="left: {{i11.x}}px; top: {{i11.y}}px; width: {{i11.w}}px; height: {{i11.h}}px;"></image>
-
-    <!-- ayı: gölge + animasyon kareleri -->
-    <div class="shadow" style="left: {{shadowX}}px; width: {{shadowW}}px;"></div>
-    <image src="{{bearSrc}}"
-           style="left: {{playerX}}px; top: {{playerY}}px; width: {{bearW}}px; height: {{bearH}}px;"></image>
-
-    <!-- tökezleyince peşine düşen arılar -->
-    <image show="{{showBees}}" class="bees" src="{{beesSrc}}" style="left: {{beesX}}px; top: {{beesY}}px;"></image>
-
-    <!-- aktif güçler -->
-    <image class="hud hud-shield" show="{{hasShield}}" src="/common/hud_shield.png"></image>
-    <image class="hud hud-magnet" show="{{hasMagnet}}" src="/common/hud_magnet.png"></image>
-    <image class="hud hud-x2" show="{{hasX2}}" src="/common/hud_x2.png"></image>
-
-    <!-- devam etmeden önce 3-2-1 -->
-    <image class="count" show="{{showCount}}" src="{{countSrc}}"></image>
-
     <!-- menü / oyun sonu / ayarlar ve duraklatma: sahneyi karartan perde -->
     <div class="panel" show="{{showPanel}}"></div>
-    <div class="panel small" show="{{showSmall}}"></div>
 
     <!-- ekran kenarında bal peteği halkası (her ekranda) -->
     <image class="ring" src="/common/ui/ring.png"></image>
@@ -64,24 +12,6 @@
 
     <!-- yazılar, rakamlar ve menü görselleri: Fredoka ile önceden çizildi (common/t/), iki dil.
          Yuva sayısı logic/ui.js içindeki UI_SLOTS ile aynı olmalı. -->
-    <image show="{{u0.on}}" src="{{u0.src}}" style="left: {{u0.x}}px; top: {{u0.y}}px; width: {{u0.w}}px; height: {{u0.h}}px;"></image>
-    <image show="{{u1.on}}" src="{{u1.src}}" style="left: {{u1.x}}px; top: {{u1.y}}px; width: {{u1.w}}px; height: {{u1.h}}px;"></image>
-    <image show="{{u2.on}}" src="{{u2.src}}" style="left: {{u2.x}}px; top: {{u2.y}}px; width: {{u2.w}}px; height: {{u2.h}}px;"></image>
-    <image show="{{u3.on}}" src="{{u3.src}}" style="left: {{u3.x}}px; top: {{u3.y}}px; width: {{u3.w}}px; height: {{u3.h}}px;"></image>
-    <image show="{{u4.on}}" src="{{u4.src}}" style="left: {{u4.x}}px; top: {{u4.y}}px; width: {{u4.w}}px; height: {{u4.h}}px;"></image>
-    <image show="{{u5.on}}" src="{{u5.src}}" style="left: {{u5.x}}px; top: {{u5.y}}px; width: {{u5.w}}px; height: {{u5.h}}px;"></image>
-    <image show="{{u6.on}}" src="{{u6.src}}" style="left: {{u6.x}}px; top: {{u6.y}}px; width: {{u6.w}}px; height: {{u6.h}}px;"></image>
-    <image show="{{u7.on}}" src="{{u7.src}}" style="left: {{u7.x}}px; top: {{u7.y}}px; width: {{u7.w}}px; height: {{u7.h}}px;"></image>
-    <image show="{{u8.on}}" src="{{u8.src}}" style="left: {{u8.x}}px; top: {{u8.y}}px; width: {{u8.w}}px; height: {{u8.h}}px;"></image>
-    <image show="{{u9.on}}" src="{{u9.src}}" style="left: {{u9.x}}px; top: {{u9.y}}px; width: {{u9.w}}px; height: {{u9.h}}px;"></image>
-    <image show="{{u10.on}}" src="{{u10.src}}" style="left: {{u10.x}}px; top: {{u10.y}}px; width: {{u10.w}}px; height: {{u10.h}}px;"></image>
-    <image show="{{u11.on}}" src="{{u11.src}}" style="left: {{u11.x}}px; top: {{u11.y}}px; width: {{u11.w}}px; height: {{u11.h}}px;"></image>
-    <image show="{{u12.on}}" src="{{u12.src}}" style="left: {{u12.x}}px; top: {{u12.y}}px; width: {{u12.w}}px; height: {{u12.h}}px;"></image>
-    <image show="{{u13.on}}" src="{{u13.src}}" style="left: {{u13.x}}px; top: {{u13.y}}px; width: {{u13.w}}px; height: {{u13.h}}px;"></image>
-    <image show="{{u14.on}}" src="{{u14.src}}" style="left: {{u14.x}}px; top: {{u14.y}}px; width: {{u14.w}}px; height: {{u14.h}}px;"></image>
-    <image show="{{u15.on}}" src="{{u15.src}}" style="left: {{u15.x}}px; top: {{u15.y}}px; width: {{u15.w}}px; height: {{u15.h}}px;"></image>
-    <image show="{{u16.on}}" src="{{u16.src}}" style="left: {{u16.x}}px; top: {{u16.y}}px; width: {{u16.w}}px; height: {{u16.h}}px;"></image>
-    <image show="{{u17.on}}" src="{{u17.src}}" style="left: {{u17.x}}px; top: {{u17.y}}px; width: {{u17.w}}px; height: {{u17.h}}px;"></image>
     <!-- kalan arayüz görselleri (menü ekranları): liste yalnız ekran değişince yenilenir -->
     <image for="{{ul}}" src="{{$item.src}}" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></image>
 

@@ -1,0 +1,70 @@
+.screen {
+    width: 466px;
+    height: 466px;
+    background-color: #0d1b12;
+}
+.bg {
+    left: 0px;
+    top: 0px;
+    width: 466px;
+    height: 466px;
+}
+.mark {
+    background-color: #5e4128;
+    opacity: 0.5;
+}
+.shadow {
+    top: 366px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: #2a1a0c;
+    opacity: 0.35;
+}
+.menu-bear {
+    width: 70px;
+    height: 77px;
+}
+.bees {
+    width: 150px;
+    height: 64px;
+}
+.hud {
+    top: 118px;
+    width: 30px;
+    height: 30px;
+}
+.hud-shield {
+    left: 182px;
+}
+.hud-magnet {
+    left: 218px;
+}
+.hud-x2 {
+    left: 254px;
+}
+.count {
+    left: 173px;
+    top: 140px;
+    width: 120px;
+    height: 140px;
+}
+.panel {
+    left: 0px;
+    top: 0px;
+    width: 466px;
+    height: 466px;
+    background-color: #281400;
+    opacity: 0.42;
+}
+.small {
+    opacity: 0.55;
+}
+.ring {
+    left: 0px;
+    top: 0px;
+    width: 466px;
+    height: 466px;
+}
+.pill {
+    border-radius: 22px;
+}
