@@ -8,6 +8,8 @@
   <img alt="Cihaz" src="https://img.shields.io/badge/cihaz-Huawei%20Watch%20GT4-blue">
   <img alt="Dil" src="https://img.shields.io/badge/dil-JS%20(ES5)-yellow">
   <img alt="Testler" src="https://github.com/yagizturkmen-ceng/BearLoop/actions/workflows/test.yml/badge.svg">
+  <img alt="Saat derlemesi" src="https://github.com/yagizturkmen-ceng/BearLoop/actions/workflows/watch-build.yml/badge.svg">
+  <img alt="Durum" src="https://img.shields.io/badge/durum-ger%C3%A7ek%20GT4'te%20%C3%A7al%C4%B1%C5%9F%C4%B1yor-brightgreen">
 </p>
 
 ---
@@ -19,6 +21,7 @@
 - [Kontroller](#kontroller)
 - [Özellikler](#özellikler)
 - [Teknoloji ve mimari](#teknoloji-ve-mimari)
+- [Saatte performans](#saatte-performans)
 - [Kurulum ve saate yükleme](#kurulum-ve-saate-yükleme)
 - [Testler](#testler)
 - [Görselleri ve sesleri yeniden üretmek](#görselleri-ve-sesleri-yeniden-üretmek)
@@ -31,7 +34,9 @@
 
 BearLoop'ta atkılı, sırt çantalı bir ayı yavrusu üç şeritli orman yolunda koşuyor. Kayalardan kaçıyor, kütüklerin üstünden zıplıyor, dalların ve arıların altından kayıyor, dereyi tek köprüden geçiyor ve yol boyunca bal topluyor. Koşu uzadıkça oyun hızlanıyor, sahne sabahtan sonbahara ve geceye geçiyor.
 
-Saat gerçek 3D çalıştıramadığı için tüm modeller Blender'da 3D olarak hazırlanıp önceden render edildi. Oyun bu kareleri 2.5D olarak çiziyor, 466x466 yuvarlak ekranda 25 fps ile akıyor.
+Saat gerçek 3D çalıştıramadığı için tüm modeller Blender'da 3D olarak hazırlanıp önceden render edildi. Oyun bu kareleri 466x466 yuvarlak ekranda 2.5D olarak çiziyor.
+
+Oyun gerçek bir Huawei Watch GT4 üzerinde kuruldu ve oynandı. Mantık 25 adım/sn ile çalışıyor; ekran saatin çizim gücüne göre 11-17 fps arasında yenileniyor (bkz. [Saatte performans](#saatte-performans)).
 
 ## Ekran görüntüleri
 
@@ -54,6 +59,7 @@ Saat gerçek 3D çalıştıramadığı için tüm modeller Blender'da 3D olarak 
 | Aşağı kaydır | Kay (havadayken hızlı iniş) |
 | Bileği yukarı salla (isteğe bağlı) | Zıpla |
 | Uzun bas | Duraklat (dokununca 3-2-1 ile devam) |
+| Duraklatmada sağa kaydır | Koşuyu kaydet ve çık (menüde **Devam** ile sürer) |
 | Menüde sağa kaydır | Uygulamadan çık |
 
 ## Özellikler
@@ -72,7 +78,7 @@ Saat gerçek 3D çalıştıramadığı için tüm modeller Blender'da 3D olarak 
 **Dünya**
 - Sabah, sonbahar, gece ve kış temaları
 - AMOLED için siyah gece gökyüzü
-- 3D ayı, engeller, ağaçlar ve arka planlar
+- 3D ayı, engeller ve arka planlar
 
 </td><td valign="top" width="50%">
 
@@ -102,12 +108,22 @@ Tüm kod, görseller ve sesler bu proje için sıfırdan üretildi. Başka bir o
 |---|---|
 | Cihaz | Huawei Watch GT4, HarmonyOS Lite Wearable |
 | Dil | JS (HML + CSS + JS, ES5 tarzı), FA modeli |
-| Ekran | 466x466 yuvarlak, 25 fps |
+| Ekran | 466x466 yuvarlak; mantık 25 adım/sn, çizim 11-17 fps |
+| Derleme | GitHub Actions, resmi HarmonyOS komut satırı araçları 6.1.1 (`watch-build.yml`) |
 | IDE | DevEco Studio (Lite Wearable destekli sürüm) |
 | Paket adı | `com.yagiz.bearloop` |
 | Görseller | Blender (`bpy`), Python + Pillow |
 
-Oyun mantığı platformdan bağımsız tek bir modülde: `logic/core.js` (`newGame`, `input`, `step`, `view`). Modül hiçbir saat arayüzü kullanmıyor, her kare için çizilecek her şeyi düz bir nesne olarak veriyor. Saat katmanı (`pages/index/index.js`) yalnızca girişi, zamanlayıcıyı, kaydı, sesi ve çizimi yapıyor. Android sürümü de aynı modülü kullanacak.
+Oyun mantığı platformdan bağımsız tek bir modülde: `logic/core.js` (`newGame`, `input`, `step`, `view`). Modül hiçbir saat arayüzü kullanmıyor, her kare için çizilecek her şeyi düz bir nesne olarak veriyor. Android sürümü de aynı modülü kullanacak.
+
+Saat tek bir JS sayfasını en fazla 48 KB derlenmiş kodla açabildiği için uygulama iki sayfaya bölündü:
+
+| Sayfa | Görev | Yüklediği modüller |
+|---|---|---|
+| `pages/index` | Menü, dükkân, görevler, ayarlar, oyun sonu, kayıt | save, ui, tasks, meta, progress, outfits, steps |
+| `pages/game` | Koşu ve duraklatma | core, uiplay, slots, power |
+
+Sayfalar birbirine dosyayla bilgi veriyor: menü koşu ayarlarını `go.json`'a yazıp oyun sayfasını açıyor, oyun sayfası sonucu `res.json`'a yazıp menüye dönüyor. Rekor, görevler, başarımlar ve kayıt menüde işleniyor. Geçiş yalnız koşu başında ve sonunda olduğu için oyunu yavaşlatmıyor.
 
 ```
 entry/src/main/js/default/
@@ -115,43 +131,71 @@ entry/src/main/js/default/
 ├── logic/
 │   ├── core.js      # oyun mantığı
 │   ├── save.js      # iki yuvalı, bozulmaya dayanıklı kayıt
-│   ├── ui.js        # ekran yerleşimleri
+│   ├── ui.js        # menü ekranlarının yerleşimi
+│   ├── uiplay.js    # koşu / duraklatma göstergesi (oyun sayfası)
 │   ├── strings.js   # TR / EN metinler
 │   └── ...          # tasks, progress, meta, outfits, sound, steps, power, perf
-└── pages/index/     # saat katmanı
+├── pages/index/     # menü sayfası
+└── pages/game/      # koşu sayfası
 docs/                # README görselleri (pakete girmez)
 test/                # node --test testleri
 tools/               # Blender modelleri, görsel / yazı / ses betikleri
+tools/watch/         # saate yükleme: paket dönüştürme ve imza
 appgallery/          # mağaza ekran görüntüleri
 ```
 
+## Saatte performans
+
+Gerçek GT4'te log ile ölçülen kare başına süreler (DevEco Assistant > Logs, `BearLoop fps` satırı):
+
+| Aşama | FPS | Yapılan |
+|---|---|---|
+| İlk çalışan sürüm | ~5 | — |
+| Her karede yeniden kurulan liste yok, zamana bağlı adım | ~10 | yol izleri kaldırıldı |
+| Hareketli ağaç yok, en fazla 8 nesne | ~11 | arka plandaki ağaçlar kaldı |
+| Tam ekran petek halkası koşuda yok | ~15 | menüde duruyor |
+| Saydam gölge yok, seyrek resim değişimi, en fazla 6 nesne | 11-17 | şu anki sürüm |
+
+Oyun mantığı kare başına 1-2 ms sürüyor; asıl maliyet saatin ekranı çizmesi. En pahalı şeyler tam ekran yarı saydam katmanlar ve her yeni görselin çözülmesi. Lite Wearable saatlerde bu tür resimli bir oyun için 25 fps gerçekçi değil.
+
 ## Kurulum ve saate yükleme
 
-### 1. Projeyi DevEco Studio'ya almak
+GT4 bir **Lite Wearable** saat: Wi-Fi'si ve HDC hata ayıklaması yok, DevEco Studio'ya doğrudan bağlanmıyor. Gerçek saatte çalışan yol şu:
 
-1. [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/) indir ve kur. Lite Wearable şablonunu gösteren bir sürüm seç (3.1.x güvenli tercih).
-2. İlk açılışta SDK'yı indirmesine izin ver. SDK Manager'da **Lite Wearable / JS** bileşeninin kurulu olduğundan emin ol.
-3. **File > New > Create Project** ile **Lite Wearable > Empty Ability (JS)** şablonuyla yeni bir proje oluştur. Paket adını `com.yagiz.bearloop` yap.
-4. Bu repodaki `entry/src/main/js/default/` klasörünü yeni projenin aynı yolundaki klasörün **üstüne kopyala**. `config.json` içindeki `label` ve `bundleName` alanlarını bu repodakiyle eşle (diğer alanları DevEco'nun oluşturduğu gibi bırak).
-5. `entry/src/main/resources/base/media/icon.png` için kendi simgeni koyabilirsin (şablonun simgesi de çalışır).
+### 1. Paketi derlemek (GitHub Actions)
 
-Neden şablon üzerinden? DevEco sürümüne göre `build-profile.json5`, `hvigorfile` ve `oh-package.json5` dosyaları değişiyor. Bunları DevEco'nun kendi üretmesi en sorunsuz yol, oyun kodu ise sürümden bağımsız.
+Her push'ta `.github/workflows/watch-build.yml` resmi HarmonyOS komut satırı araçlarıyla (6.1.1) imzasız paketi derler ve `bearloop-watch-<numara>` adıyla artifact olarak yükler. Aynı adım derlenmiş sayfa boyutlarını da yazdırır; her sayfa 48 KB'ın altında olmalı.
 
-### 2. Saatsiz deneme (Previewer)
+Proje ayarları: `compileSdkVersion` 6.1.1(24), `compatibleSdkVersion` ve `targetSdkVersion` 4.0.0(10) (GT4 en fazla API 10 kabul ediyor), simge `icon.png` 104x104, `icon_small.png` 32x32.
 
-DevEco Studio'da `index.hml` açıkken sağdaki **Previewer** panelini aç. Yuvarlak saat ekranında oyunu fareyle (tıkla = dokun, sürükle = kaydır) deneyebilirsin. Ayrıca **Tools > Device Manager** üzerinden Lite Wearable simülatörü çalıştırılabilir.
+### 2. İmza dosyaları (bir kez)
 
-### 3. Saate yükleme (GT4)
+1. Telefona **HUAWEI DevEco Assistant** kur, **Lite Wearable** sekmesinde saati bağla ve UDID'yi kopyala ([resmi rehber](https://developer.huawei.com/consumer/en/doc/app/agc-help-add-device-0000001946142249)).
+2. AppGallery Connect'te cihazı UDID ile kaydet, hata ayıklama sertifikası (`.cer`) ve bu cihazı içeren hata ayıklama profili (`.p7b`) oluştur.
+3. Anahtar (`.p12`), sertifika ve profil **repoya konmaz** (`.gitignore` hepsini dışarıda tutar).
 
-GT4 bir **Lite Wearable** saat: Wi-Fi'si ve HDC/Wi-Fi hata ayıklama menüsü yok, DevEco Studio'ya doğrudan bağlanmıyor. Yükleme telefon üzerinden yapılıyor ve bir **Android/Huawei telefon** gerekiyor (iPhone'daki Huawei Health üçüncü taraf saat uygulaması yüklemiyor).
+### 3. Saate uygun paketi üretmek
 
-1. **UDID'yi al:** Telefona **HUAWEI DevEco Assistant** uygulamasını kur, **Lite Wearable** sekmesinde **Connect**'e bas, Huawei Health ile saati eşleştir. Saatin UDID'si DevEco Assistant ekranında görünür ([resmi rehber](https://developer.huawei.com/consumer/en/doc/app/agc-help-add-device-0000001946142249)). Not: Uygulama bazı bölgelerin AppGallery'sinde listelenmiyor.
-2. **Cihazı kaydet:** AppGallery Connect'te **Kullanıcılar ve izinler > Cihaz yönetimi > Cihaz ekle** ile UDID'yi gir.
-3. **İmza:** AppGallery Connect'te hata ayıklama sertifikası ve bu cihazı içeren hata ayıklama profili oluştur. DevEco Studio'da **File > Project Structure > Signing Configs** altına bağla.
-4. **Paketi üret:** **Build > Build Hap(s)/APP(s) > Build Hap(s)**. İmzalı paket `build/outputs` altında oluşur.
-5. **Saate gönder:** İmzalı paketi telefona aktar, DevEco Assistant / Huawei Health üzerinden saate gönder.
+Artifact içindeki `entry-default.hap` saatin istediği imzalı lite pakete çevrilir:
 
-Bu bölüm gerçek GT4 üzerinde henüz uçtan uca denenmedi. Huawei menü adlarını sürümler arasında değiştirebiliyor.
+```
+export SIGN_DIR=/imza/klasoru SIGN_PASS=... SIGN_TOOL=/yol/hapsigntoolv2.jar
+tools/watch/sign.sh entry-default.hap BearLoop.hap
+```
+
+`tools/watch/mkhap.py` paketi lite `.bin` biçimine çevirir ve `config.json`'u saatin kabul edeceği hale getirir; `sign.sh` bunu imzalayıp tek girişli (`signed.bin`, sıkıştırmasız) bir `.hap`'a sarar.
+
+### 4. Saate göndermek
+
+`BearLoop.hap` dosyasını telefonda `/sdcard/haps/` klasörüne kopyala, DevEco Assistant > Lite Wearable ekranından saate yükle. Hata ayıklama logları aynı uygulamanın **Logs** ekranında görünür.
+
+### Kurulum hata kodları
+
+| Kod | Anlamı | Çözüm |
+|---|---|---|
+| 40 | config veya kaynak hatası | API 10, simge 104x104, uygulama adı ≤ 22 karakter |
+| 34 | bir JS sayfası 48 KB'tan büyük | sayfaları böl, sayfa başına modül sayısını azalt |
+| Büyük dosya | paket saate sığmıyor | `mkhap.py` ile gereksiz `.png.bin` dosyalarını at |
 
 ## Testler
 
@@ -161,7 +205,7 @@ Ek paket gerekmez (Node 18+):
 node --test test/*.test.cjs
 ```
 
-83 test oyun mantığını, kaydı, ekran yerleşimlerini, sesleri ve paket boyutu bütçesini kontrol ediyor. GitHub Actions her push'ta çalıştırıyor.
+87 test oyun mantığını, kaydı, ekran yerleşimlerini, sesleri ve paket boyutu bütçesini kontrol ediyor. GitHub Actions her push'ta çalıştırıyor.
 
 ## Görselleri ve sesleri yeniden üretmek
 
@@ -183,7 +227,8 @@ Görsel paketi bütçesi 2,5 MiB'tır ve `test/assets.test.cjs` ile denetlenir. 
 ## Yol haritası
 
 - [x] Saat sürümü (GT4): gereksinim dokümanındaki tüm Must, Should ve Could özellikleri
-- [ ] Gerçek saatte test (ses dahil)
+- [x] Gerçek GT4'te kurulum ve oynanış
+- [ ] Ses (saatin lite SDK'sında ses modülü yok)
 - [ ] AppGallery yayını
 - [ ] **Android sürümü (sonra eklenecek):** oyun mantığı platformdan bağımsız olduğu için yalnızca Android'in çizim ve giriş katmanı yazılacak.
 
@@ -193,6 +238,10 @@ Görsel paketi bütçesi 2,5 MiB'tır ve `test/assets.test.cjs` ile denetlenir. 
 - GT4'ün lite SDK'sı `@system.audio` modülünü içermiyor; ses efektleri hazır ama saatte kapalı (oyun sessiz çalışır).
 - Lite Wearable'da görsel ölçekleme garantili değil, bu yüzden tüm nesneler 9 boyutta önceden çizildi.
 - HML bağlamalarında aritmetik yapılamadığı için tüm konumlar JS tarafında hesaplanıyor.
+- Tek JS sayfası en fazla 48 KB derlenmiş kod olabilir; bu yüzden menü ve koşu ayrı sayfalar.
+- Sayfa metodu adı `render` saatin çerçevesine ayrılmış (çağrılınca "Expected a function"); çizim metodu `draw`.
+- Saatin taç ve alt tuşu Lite JS uygulamasına iletilmiyor; çıkış duraklatma ekranında sağa kaydırarak yapılıyor.
+- Çizim 11-17 fps; daha fazlası için görselden ödün vermek gerekiyor.
 
 ## Katkı
 
