@@ -70,7 +70,7 @@ function writeText(uri, text, done) {
 function swipeExit(on) {
     try {
         if (typeof app.setSwipeToDismiss === 'function') {
-            app.setSwipeToDismiss(!on);   // true: sağa kaydırınca çıkma
+            app.setSwipeToDismiss(on);   // true: sağa kaydırma / geri tuşu uygulamadan çıkar
         }
     } catch (e) {
         // desteklenmiyorsa onSwipe içindeki menü kontrolü yeter

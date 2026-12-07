@@ -57,7 +57,7 @@ function keepScreen(on) {
 function swipeOff() {
     try {
         if (typeof app.setSwipeToDismiss === 'function') {
-            app.setSwipeToDismiss(true);   // koşuda sağa kaydırma şerit değiştirir
+            app.setSwipeToDismiss(false);   // koşuda sağa kaydırma şerit değiştirir, çıkarmaz
         }
     } catch (e) {
         // yoksa geç
@@ -210,11 +210,22 @@ export default {
         }
     },
     onSwipe: function (e) {
+        if (this.state === 'pause' && e.direction === 'right') {
+            this.toMenu();      // duraklatmada sağa kaydır: menüye dön (koşu kayıtlı, Devam ile sürer)
+            return;
+        }
         if (this.state !== 'play') {
             return;
         }
         var d = e.direction;
         this.send(d === 'up' ? 'jump' : (d === 'down' ? 'slide' : d));
+    },
+    toMenu: function () {
+        var snap = Core.snapshot(G);
+        this.state = 'done';
+        writeText(RUN_FILE, snap, function () {
+            router.replace({ uri: 'pages/index/index' });
+        });
     },
     onLongPress: function () {
         if (this.state === 'play') {
