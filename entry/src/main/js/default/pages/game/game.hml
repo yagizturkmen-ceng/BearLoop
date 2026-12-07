@@ -1,5 +1,5 @@
 <!-- BearLoop - koşu ekranı (466x466) -->
-<stack class="screen" ontouchstart="onTouch" onclick="onTap" onswipe="onSwipe" onlongpress="onLongPress">
+<stack class="screen" onclick="onTap" onswipe="onSwipe" onlongpress="onLongPress">
     <!-- arka plan: koşu ilerledikçe sabah, sonbahar, gece (common/bg_*.png) -->
     <image class="bg" src="{{bgSrc}}"></image>
 

@@ -57,7 +57,7 @@ function keepScreen(on) {
 function swipeOff() {
     try {
         if (typeof app.setSwipeToDismiss === 'function') {
-            app.setSwipeToDismiss(true);   // patron seçimi: geri tuşu / sağa kaydırma çıkar (koşu kaydedilir)
+            app.setSwipeToDismiss(false);   // koşuda sağa kaydırma şerit değiştirir
         }
     } catch (e) {
         // yoksa geç
@@ -196,22 +196,17 @@ export default {
         }
     },
 
-    // dokunulan yerin x'i (sağ yarı: sağa şerit, sol yarı: zıpla)
-    onTouch: function (e) {
-        var t = e && e.touches && e.touches[0];
-        this.tx = t ? t.globalX : -1;
-    },
     onTap: function () {
         if (this.state === 'play') {
-            this.send(this.tx > 233 ? 'right' : 'jump');
+            this.send('jump');
         } else if (this.state === 'pause') {
             this.resume();
         }
     },
     onSwipe: function (e) {
         var d = e.direction;
-        if (d === 'right') {
-            // patron seçimi: sağa kaydırma uygulamadan çıkar (sistem bunu kendisi yapmıyor)
+        if (d === 'right' && this.state === 'pause') {
+            // duraklatmada sağa kaydır: koşu kaydedilir, uygulama kapanır (koşuda sağa = şerit)
             this.saveRun();
             this.state = 'done';
             setTimeout(function () {
