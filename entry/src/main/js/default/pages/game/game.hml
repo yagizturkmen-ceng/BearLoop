@@ -20,7 +20,6 @@
     <image show="{{i7.on}}" src="{{i7.src}}" style="left: {{i7.x}}px; top: {{i7.y}}px; width: {{i7.w}}px; height: {{i7.h}}px;"></image>
 
     <!-- ayı: gölge + animasyon kareleri -->
-    <div class="shadow" style="left: {{shadowX}}px; width: {{shadowW}}px;"></div>
     <image src="{{bearSrc}}"
            style="left: {{playerX}}px; top: {{playerY}}px; width: {{bearW}}px; height: {{bearH}}px;"></image>
 

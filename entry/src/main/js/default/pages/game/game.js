@@ -124,8 +124,6 @@ export default {
         playerY: 268,
         bearW: 76,
         bearH: 112,
-        shadowX: 198,
-        shadowW: 70,
         showBees: false,
         beesSrc: '/common/bees_0.png',
         beesX: 158,
@@ -466,12 +464,6 @@ export default {
         }
         if (this.bearH !== v.bear.h) {
             this.bearH = v.bear.h;
-        }
-        if (this.shadowX !== v.shadow.x) {
-            this.shadowX = v.shadow.x;
-        }
-        if (this.shadowW !== v.shadow.w) {
-            this.shadowW = v.shadow.w;
         }
         if (this.showBees !== v.bees.show) {
             this.showBees = v.bees.show;
