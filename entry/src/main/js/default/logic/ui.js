@@ -167,41 +167,8 @@ function layout(st) {
     var L = st.lang === 'en' ? 'en' : 'tr';
     var sp = [];
     var pills = [];
-    if (st.screen === 'play' || st.screen === 'pause') {
-        badge(sp, 'hud', CX, 54);
-        row([part(digits('hud', st.score))], 54, 0, sp);
-        badge(sp, 'honey', CX, 98);
-        row([icon(HONEY_ICON), part(digits('gold', st.honey))], 98, 6, sp);
-        if (st.tip && st.screen === 'play') {
-            button(sp, pills, L, 'tip_' + st.tip, 'g_tip', CX, 174, '');
-        } else if (st.note && st.screen === 'play') {
-            center(sp, L, st.note === 'gold' ? 'gold_got' : 'bal_done', 156);
-        } else if (st.close && st.screen === 'play') {
-            center(sp, L, 'close', 156);
-        } else if (st.mini && st.screen === 'play') {
-            var my = st.left >= 0 ? 170 : 146;
-            if (st.mini.done) {
-                center(sp, L, 'mini_done', my);
-            } else {
-                row([part(digits('mini', 0, false, st.mini.prog + '/' + st.mini.goal)), word(L, 'm_' + st.mini.id)], my, 7, sp);
-            }
-        }
-        if (st.left >= 0) {
-            row([part(digits('mini', st.left)), word(L, 'time_left')], 136, 6, sp);   // günlük parkur: kalan süre
-        }
-        if (st.ltr > 0) {
-            // B-A-L göstergesi: toplananlar renkli, kalanlar soluk
-            for (var li = 0; li < 3; li++) {
-                var lc = 'bal'.charAt(li);
-                sp.push({ src: li < st.ltr ? '/common/ltr_' + lc + '_3.png' : '/common/ui/ltr_' + lc + '_d.png', x: 282 + li * 24, y: 86, w: 25, h: 25 });
-            }
-        }
-    }
-    if (st.screen === 'pause') {
-        center(sp, L, 'paused', 172);
-        button(sp, pills, L, 'resume_btn', 'g_s', CX, 250, 'resume');
-        center(sp, L, 'or_tap', 314);
-    } else if (st.screen === 'menu') {
+    // koşu ve duraklatma ekranları logic/uiplay.js'te (oyun sayfası)
+    if (st.screen === 'menu') {
         if (st.hasRun) {
             menuBear(sp, st.outfit, 172);
             hive(sp, pills, st.hive);

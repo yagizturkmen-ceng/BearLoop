@@ -733,61 +733,45 @@ export default {
             outfit: this.save ? this.save.outfit : 'classic',
             achNew: this.save ? this.save.achNew : 0
         };
-        var extra = '';
         if (this.save && (this.state === 'menu' || this.state === 'tasks')) {
             var d = Tasks.refresh(this.save, Tasks.dayKey(new Date()));
             st.streak = d.streak;
             st.tasks = d.list;
             st.pending = Tasks.pending(this.save, d.day);
-            extra = JSON.stringify(d);
         }
         if (this.save && this.state === 'shop') {
             st.shopTab = this.shopTab;
             if (this.shopTab === 'theme') {
                 st.themeSel = this.themeSel;
                 st.theme = this.save.settings.theme;
-                extra = 't' + this.themeSel + st.theme;
             } else if (this.shopTab === 'power') {
                 st.ups = this.upgradesInfo();
-                extra = 'p' + JSON.stringify(st.ups);
             } else {
                 st.shop = this.shopInfo();
-                extra = JSON.stringify(st.shop);
             }
         }
         if (this.save && this.state === 'tasks') {
             var dk = Tasks.dayKey(new Date());
             st.event = Meta.eventOf(dk);
             st.chalBest = this.save.chal && this.save.chal.day === dk ? this.save.chal.best : 0;
-            extra += st.event + st.chalBest;
         }
         if (this.save && this.state === 'recs') {
             st.recs = this.save.recs;
             st.lv = Meta.levelInfo(this.save.xp);
-            extra = JSON.stringify(st.recs) + this.save.xp;
-        }
-        if (this.save && this.state === 'more') {
-            extra = '' + st.wrist + st.amoled + st.sound;
         }
         if (this.save && this.state === 'stats') {
             var sv = this.save.stats;
             st.stats = { runs: this.save.runs, best: this.best, score: sv.score, honey: sv.honey, jumps: sv.jumps,
                 slides: sv.slides, close: sv.close, powers: sv.powers };
-            extra = JSON.stringify(st.stats);
         }
         if (this.save && this.state === 'ach') {
             st.ach = this.save.ach;
             st.achSel = this.achSel;
-            extra = this.save.ach.join(',') + '#' + this.achSel;
-        }
-        if (this.save) {
-            extra += '|' + this.save.achNew;
         }
         var i;
-        var sig = this.state + '|' + this.lang + '|' + h.honey + '|' + h.tip + '|' + (this.lastScore || 0) + '|' +
-            this.hasRun + '|' + this.best + '|' + this.totalHoney + '|' + this.canRevive + '|' + this.runHoney + '|' + this.message + '|' + (this.save ? this.save.settings.vib + this.save.outfit + this.save.settings.easy : '') + '|' + !!h.close + '|' + JSON.stringify(h.mini || 0) + '|' + extra + '|' + (this.save ? this.save.bonus : 0) + '|' + this.stepHoney + '|' + st.hive + st.hiveHoney + st.lvlUp + st.seasonGot + '|' + h.note + h.ltr + h.left + '|' + this.overBest;
+        var sig = JSON.stringify(st);   // yalnızca değişince yeniden yerleştir
         if (sig === this.uiSig) {
-            return;          // yalnızca değişince yeniden yerleştir
+            return;
         }
         this.uiSig = sig;
         var lay = Ui.layout(st);

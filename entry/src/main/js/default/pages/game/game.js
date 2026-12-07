@@ -12,7 +12,6 @@ import router from '@system.router';
 import Core from '../../logic/core.js';
 import Slots from '../../logic/slots.js';
 import Power from '../../logic/power.js';
-import Perf from '../../logic/perf.js';
 import Ui from '../../logic/uiplay.js';
 
 var N_ITEM = 12, N_TREE = 6, N_U = 20;
@@ -151,8 +150,6 @@ export default {
         this.lowPower = false;
         this.ticks = 0;
         this.tut = 0;
-        this.perf = Perf.create(FRAME_MS);
-        this.perfLow = false;
         this.game = Core.newGame();
         swipeOff();
         readText(GO_FILE, function (t) {
@@ -314,22 +311,17 @@ export default {
         }, FRAME_MS);
     },
     stopLoop: function () {
-        Perf.pause(this.perf);
         if (this.timer !== null) {
             clearInterval(this.timer);
             this.timer = null;
         }
     },
     tick: function () {
-        var pf = Perf.tick(this.perf, Date.now());
-        if (pf && pf.low !== this.perfLow) {
-            this.perfLow = pf.low;
-        }
         this.handle(Core.step(this.game));
         if (this.state === 'play' && this.game.frame % RUN_SAVE_FRAMES === 0 && this.game.count === 0) {
             this.saveRun();
         }
-        if (this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower || this.perf.low)) {
+        if (this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower)) {
             this.render();
         }
     },
