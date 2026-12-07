@@ -62,7 +62,7 @@ var C = {
     BREATHER_LEN: 75,
     COUNT_FRAMES: 15,        // geri sayımda her sayı ~0.6 sn (3-2-1)
     // Ekrandaki sabit görsel yuvaları: saat her karede öğe yaratmaz, bu yuvaları yeniden kullanır
-    ITEM_SLOTS: 8,
+    ITEM_SLOTS: 6,
     EASY_SPEED: 0.8,         // kolay mod: tüm hızlar bu oranda
     CLOSE_FRAMES: 8,         // kıl payı: engel gelmeden en geç bu kadar kare önce kaçılmış
     CLOSE_HONEY: 2,
@@ -135,9 +135,11 @@ function yAt(z) {
 function laneX(lane, z) {
     return C.CX + lane * C.LANE_GAP * scaleAt(z);
 }
+// Yalnız çift numaralı boyutlar: nesne yaklaşırken görsel daha seyrek değişir
+// (saatte her yeni görsel bir PNG çözümü, FPS'i düşürüyor)
 function bucketOf(s) {
     var best = 0;
-    for (var i = 1; i < BUCKETS.length; i++) {
+    for (var i = 2; i < BUCKETS.length; i += 2) {
         if (Math.abs(BUCKETS[i] - s) < Math.abs(BUCKETS[best] - s)) {
             best = i;
         }
@@ -937,7 +939,7 @@ function view(s) {
         } else if (o.type === 'gold') {
             sp = sprite('gold', 'gold', laneX(o.lane, z), yAt(z) - 6 * sc, sc);
         } else if (o.type === 'bee') {
-            sp = sprite('bee_' + (Math.floor(s.frame / 2) % 2), 'bee', laneX(o.x, z), yAt(z) - C.BEE_LIFT * sc, sc);
+            sp = sprite('bee_' + (Math.floor(s.frame / 4) % 2), 'bee', laneX(o.x, z), yAt(z) - C.BEE_LIFT * sc, sc);
         } else {
             sp = sprite(o.type, o.type, laneX(o.lane, z), yAt(z), sc);
         }
@@ -997,7 +999,7 @@ function view(s) {
         shadow: { x: Math.round(s.px - shadowW / 2), w: shadowW },
         bees: {
             show: s.stumbleT > 0,
-            src: '/common/bees_' + (Math.floor(s.frame / 2) % 2) + '.png',
+            src: '/common/bees_' + (Math.floor(s.frame / 4) % 2) + '.png',
             x: Math.round(s.px - 75),
             y: C.GROUND_Y + 4 + (s.frame % 6 < 3 ? 0 : 3)
         },

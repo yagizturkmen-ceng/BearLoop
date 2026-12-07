@@ -16,8 +16,6 @@
     <image show="{{i3.on}}" src="{{i3.src}}" style="left: {{i3.x}}px; top: {{i3.y}}px; width: {{i3.w}}px; height: {{i3.h}}px;"></image>
     <image show="{{i4.on}}" src="{{i4.src}}" style="left: {{i4.x}}px; top: {{i4.y}}px; width: {{i4.w}}px; height: {{i4.h}}px;"></image>
     <image show="{{i5.on}}" src="{{i5.src}}" style="left: {{i5.x}}px; top: {{i5.y}}px; width: {{i5.w}}px; height: {{i5.h}}px;"></image>
-    <image show="{{i6.on}}" src="{{i6.src}}" style="left: {{i6.x}}px; top: {{i6.y}}px; width: {{i6.w}}px; height: {{i6.h}}px;"></image>
-    <image show="{{i7.on}}" src="{{i7.src}}" style="left: {{i7.x}}px; top: {{i7.y}}px; width: {{i7.w}}px; height: {{i7.h}}px;"></image>
 
     <!-- ayı: gölge + animasyon kareleri -->
     <image src="{{bearSrc}}"

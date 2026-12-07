@@ -16,7 +16,7 @@ import Ui from '../../logic/uiplay.js';
 
 // Oyun durumu sayfa nesnesinde değil modülde: saat this'e atanan nesneleri izlemeye alıp bozabiliyor
 var G = null;
-var N_ITEM = 8, N_U = 18;
+var N_ITEM = 6, N_U = 18;
 var FRAME_MS = 40;
 var GO_FILE = 'internal://app/go.json';
 var RES_FILE = 'internal://app/res.json';
