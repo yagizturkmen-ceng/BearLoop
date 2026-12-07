@@ -552,7 +552,7 @@ function step(s) {
     }
 
     // dünya hareketi
-    DBG.at = 'v-marks';
+    DBG.at = 's-world';
     for (var m = 0; m < s.markZ.length; m++) {
         s.markZ[m] += s.speed;
         if (s.markZ[m] > 1) {
@@ -983,6 +983,7 @@ function view(s) {
     }
 
     var marks = [];
+    DBG.at = 'v-marks';
     for (var m = 0; m < s.markZ.length; m++) {
         var mz = s.markZ[m];
         var ms = scaleAt(mz);

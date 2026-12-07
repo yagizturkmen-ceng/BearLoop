@@ -239,7 +239,7 @@ export default {
     play: function () {
         this.setState('play');
         try {
-            this.render();
+            this.draw();
         } catch (e) {
             this.logErr('render0', e);
         }
@@ -337,7 +337,7 @@ export default {
         }
         if (this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower)) {
             try {
-                this.render();
+                this.draw();
             } catch (e2) {
                 this.logErr('render', e2);
             }
@@ -416,7 +416,8 @@ export default {
             }
         }
     },
-    render: function () {
+    // 'render' adı saatin çerçevesinde ayrılmış (çağrılınca "Expected a function"), bu yüzden draw
+    draw: function () {
         this.at = 'view';
         var v = Core.view(G);
         this.at = 'bind';
