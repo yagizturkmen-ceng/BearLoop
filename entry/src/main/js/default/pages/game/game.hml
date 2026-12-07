@@ -37,9 +37,7 @@
 
     <!-- menü / oyun sonu / ayarlar ve duraklatma: sahneyi karartan perde -->
     <div class="panel small" show="{{showSmall}}"></div>
-
-    <!-- ekran kenarında bal peteği halkası (her ekranda) -->
-    <image class="ring" src="/common/ui/ring.png"></image>
+    <!-- petek halkası koşuda yok: tam ekran saydam katman her karede çizim maliyeti (FPS) -->
 
 
     <!-- yazılar, rakamlar ve menü görselleri: Fredoka ile önceden çizildi (common/t/), iki dil.
