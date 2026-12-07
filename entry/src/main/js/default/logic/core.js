@@ -338,21 +338,9 @@ function end(s, reason, ev) {
     ev.push('gameover');
 }
 
-// Küçükten büyüğe sıralama (yerinde). Saatin JS motoru sort(karşılaştırıcı) ile
-// "Expected a function" hatası verdiği için Array.sort kullanılmaz.
-function isort(arr, val) {
-    for (var i = 1; i < arr.length; i++) {
-        var x = arr[i];
-        var vx = val(x);
-        var j = i - 1;
-        while (j >= 0 && val(arr[j]) > vx) {
-            arr[j + 1] = arr[j];
-            j--;
-        }
-        arr[j + 1] = x;
-    }
-    return arr;
-}
+// Saatte hata yerini bulmak için: view() hangi adımdaysa burada yazar.
+// Saatin JS motoru sort(karşılaştırıcı) ile hata verdiği için sıralamalar elle yazıldı.
+var DBG = { at: '' };
 
 // Oyun bittikten sonra bir kez devam: yakın engeller temizlenir, kısa kalkan verilir
 function revive(s) {
@@ -564,6 +552,7 @@ function step(s) {
     }
 
     // dünya hareketi
+    DBG.at = 'v-marks';
     for (var m = 0; m < s.markZ.length; m++) {
         s.markZ[m] += s.speed;
         if (s.markZ[m] > 1) {
@@ -918,15 +907,25 @@ function view(s) {
         var rate = s.speed > 0.032 ? 1.25 : 1;
         key = 'r' + (Math.floor(s.frame * rate) % RUN_FRAMES);
     }
+    DBG.at = 'v-bear';
     var bsz = Outfits.bearSize(s.outfit, key);
     var bw = bsz[0];
     var bh = bsz[1];
     var shadowW = 70 - Math.round(lift / 2);
 
     var items = [];
-    var sorted = isort(s.objs.slice(), function (a) {
-        return a.z;
-    });
+    DBG.at = 'v-sort';
+    var sorted = s.objs.slice();
+    for (var si = 1; si < sorted.length; si++) {
+        var sx = sorted[si];
+        var sj = si - 1;
+        while (sj >= 0 && sorted[sj].z > sx.z) {
+            sorted[sj + 1] = sorted[sj];
+            sj--;
+        }
+        sorted[sj + 1] = sx;
+    }
+    DBG.at = 'v-items';
     for (var i = 0; i < sorted.length; i++) {
         var o = sorted[i];
         if (o.done || o.z < 0) {
@@ -961,9 +960,16 @@ function view(s) {
     for (var j = 0; j < s.treeZ.length; j++) {
         order.push(j);
     }
-    isort(order, function (a) {
-        return s.treeZ[a];
-    });
+    DBG.at = 'v-trees';
+    for (var oi = 1; oi < order.length; oi++) {
+        var ox = order[oi];
+        var oj = oi - 1;
+        while (oj >= 0 && s.treeZ[order[oj]] > s.treeZ[ox]) {
+            order[oj + 1] = order[oj];
+            oj--;
+        }
+        order[oj + 1] = ox;
+    }
     for (var q = 0; q < order.length; q++) {
         var tz = s.treeZ[order[q]];
         var ts = scaleAt(tz);
@@ -987,6 +993,7 @@ function view(s) {
         marks.push({ x: Math.round(C.CX + C.LANE_GAP * 0.5 * ms - mw / 2), y: my, w: mw, h: mh });
     }
 
+    DBG.at = 'v-ret';
     return {
         bg: '/common/bg_' + (s.amoled && s.biome === 'c' ? 'k' : s.biome) + '.png',
         bear: {
@@ -1034,6 +1041,7 @@ export default {
     level: level,
     TUT: TUT,
     snapshot: snapshot,
+    DBG: DBG,
     restore: restore,
     powerFrames: powerFrames,
     MINI: MINI,

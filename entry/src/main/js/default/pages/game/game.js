@@ -348,7 +348,7 @@ export default {
         this.errSeen = this.errSeen || {};
         if (!this.errSeen[where]) {
             this.errSeen[where] = 1;
-            console.error('BearLoop ' + where + ': ' + e);
+            console.error('BearLoop ' + where + ' @' + this.at + '/' + Core.DBG.at + ': ' + e);
         }
     },
     handle: function (events) {
@@ -417,7 +417,9 @@ export default {
         }
     },
     render: function () {
+        this.at = 'view';
         var v = Core.view(G);
+        this.at = 'bind';
         if (v.bg !== this.bgSrc) {
             this.bgSrc = v.bg;
         }
@@ -436,8 +438,11 @@ export default {
             this.beesX = v.bees.x;
             this.beesY = v.bees.y;
         }
+        this.at = 'items';
         this.fillSlots('i', this.itemPool, v.items);
+        this.at = 'trees';
         this.fillSlots('t', this.treePool, v.trees);
+        this.at = 'marks';
         this.mk = v.marks;
         this.hud = v.hud;
         this.hasShield = v.hud.shield;
@@ -447,7 +452,9 @@ export default {
         if (this.showCount) {
             this.countSrc = '/common/count_' + v.hud.count + '.png';
         }
+        this.at = 'ui';
         this.renderUi();
+        this.at = '';
     },
     renderUi: function () {
         var h = this.hud || { score: 0, honey: 0, tip: '' };
