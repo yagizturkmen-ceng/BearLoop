@@ -26,8 +26,7 @@ test('oyun sayfasındaki sabit yuva sayıları çekirdekle aynı', () => {
   assert.equal(count(/show="\{\{i\d+\.on\}\}"/g), Core.C.ITEM_SLOTS);
   assert.equal(count(/show="\{\{t\d+\.on\}\}"/g), Core.C.TREE_SLOTS);
   assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), UiPlay.UI_SLOTS);
-  assert.equal(count(/for="/g), 1, 'yalnız yol izleri listede');
-  assert.ok(GAME_HML.includes('for="{{mk}}"'));
+  assert.equal(count(/for="/g), 0, 'koşu ekranında liste yok (her karede yeniden kurulur, yavaş)');
   assert.ok(!/<text/.test(GAME_HML));
 });
 

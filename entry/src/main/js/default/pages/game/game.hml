@@ -6,8 +6,6 @@
     <!-- Sabit yuvalar: öğeler her karede yaratılmaz, yalnızca konum/görsel değişir.
          Yuva sayıları logic/core.js içindeki MARK_SLOTS, TREE_SLOTS, ITEM_SLOTS ile aynı olmalı. -->
 
-    <!-- yol izleri (hareket hissi): küçük liste, her karede yenilenir -->
-    <div for="{{mk}}" class="mark" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
 
     <!-- yol kenarı ağaçları -->
     <image show="{{t0.on}}" src="{{t0.src}}" style="left: {{t0.x}}px; top: {{t0.y}}px; width: {{t0.w}}px; height: {{t0.h}}px;"></image>

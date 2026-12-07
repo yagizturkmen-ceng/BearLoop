@@ -92,7 +92,6 @@ function slotData(data) {
     for (k = 0; k < N_TREE; k++) {
         data['t' + k] = { on: false, src: '/common/tree_a_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
-    data.mk = [];
     for (k = 0; k < N_U; k++) {
         data['u' + k] = { on: false, src: '/common/t/hud_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
@@ -321,26 +320,52 @@ export default {
         }, FRAME_MS);
     },
     stopLoop: function () {
+        this.last = 0;
         if (this.timer !== null) {
             clearInterval(this.timer);
             this.timer = null;
         }
     },
+    // Oyun hızı gerçek zamana bağlı: saat bir kareyi 40 ms'de çizemezse mantık adımları
+    // yetişmek için arka arkaya çalışır (en fazla 3), ekran bir kez çizilir.
     tick: function () {
-        try {
-            this.handle(Core.step(G));
-        } catch (e) {
-            this.logErr('step', e);
+        var now = Date.now();
+        if (!this.last) {
+            this.last = now;
+            this.acc = FRAME_MS;
         }
-        if (this.state === 'play' && G.frame % RUN_SAVE_FRAMES === 0 && G.count === 0) {
-            this.saveRun();
+        this.acc += now - this.last;
+        this.last = now;
+        var n = 0;
+        while (this.acc >= FRAME_MS && n < 3 && this.state === 'play') {
+            this.acc -= FRAME_MS;
+            n++;
+            try {
+                this.handle(Core.step(G));
+            } catch (e) {
+                this.logErr('step', e);
+            }
+            if (this.state === 'play' && G.frame % RUN_SAVE_FRAMES === 0 && G.count === 0) {
+                this.saveRun();
+            }
         }
-        if (this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower)) {
+        if (this.acc > FRAME_MS) {
+            this.acc = 0;     // çok geride kaldıysa yetişmeye çalışma
+        }
+        if (n > 0 && this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower)) {
             try {
                 this.draw();
             } catch (e2) {
                 this.logErr('render', e2);
             }
+            this.fpsN = (this.fpsN || 0) + 1;
+        }
+        if (!this.fpsT) {
+            this.fpsT = now;
+        } else if (now - this.fpsT >= 5000) {
+            console.info('BearLoop fps: ' + Math.round(this.fpsN * 1000 / (now - this.fpsT)) + ', cizim ms: ' + (Date.now() - now));
+            this.fpsT = now;
+            this.fpsN = 0;
         }
     },
     // Saatte hata yerini log'da görmek için (her yer için bir kez)
@@ -444,7 +469,6 @@ export default {
         this.at = 'trees';
         this.fillSlots('t', this.treePool, v.trees);
         this.at = 'marks';
-        this.mk = v.marks;
         this.hud = v.hud;
         this.hasShield = v.hud.shield;
         this.hasMagnet = v.hud.magnet;
