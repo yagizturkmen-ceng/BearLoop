@@ -15,7 +15,7 @@ import Power from '../../logic/power.js';
 import Perf from '../../logic/perf.js';
 import Ui from '../../logic/uiplay.js';
 
-var N_ITEM = 12, N_TREE = 6, N_MARK = 8, N_U = 20;
+var N_ITEM = 12, N_TREE = 6, N_U = 20;
 var FRAME_MS = 40;
 var GO_FILE = 'internal://app/go.json';
 var RES_FILE = 'internal://app/res.json';
@@ -91,13 +91,10 @@ function slotData(data) {
     for (k = 0; k < N_TREE; k++) {
         data['t' + k] = { on: false, src: '/common/tree_a_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
-    for (k = 0; k < N_MARK; k++) {
-        data['m' + k] = { on: false, x: 0, y: 0, w: 2, h: 3 };
-    }
+    data.mk = [];
     for (k = 0; k < N_U; k++) {
         data['u' + k] = { on: false, src: '/common/t/hud_0.png', x: 0, y: 0, w: 4, h: 4 };
     }
-    data.p0 = { on: false, x: 0, y: 0, w: 4, h: 4 };
     return data;
 }
 function put(sl, it) {
@@ -150,7 +147,6 @@ export default {
         this.itemPool = Slots.create(N_ITEM);
         this.treePool = Slots.create(N_TREE);
         this.slotTmp = [];
-        this.pillAct = '';
         this.set = { vib: 'on', wrist: false, lang: 'tr' };
         this.lowPower = false;
         this.ticks = 0;
@@ -212,11 +208,6 @@ export default {
         if (this.state === 'play') {
             this.send('jump');
         } else if (this.state === 'pause') {
-            this.resume();
-        }
-    },
-    onP0: function () {
-        if (this.pillAct === 'resume' && this.state === 'pause') {
             this.resume();
         }
     },
@@ -429,13 +420,7 @@ export default {
         }
         this.fill('i', this.itemPool, v.items);
         this.fill('t', this.treePool, v.trees);
-        for (var m = 0; m < N_MARK; m++) {
-            if (m < v.marks.length) {
-                put(this['m' + m], v.marks[m]);
-            } else if (this['m' + m].on) {
-                this['m' + m].on = false;
-            }
-        }
+        this.mk = v.marks;
         this.hud = v.hud;
         this.hasShield = v.hud.shield;
         this.hasMagnet = v.hud.magnet;
@@ -463,12 +448,6 @@ export default {
             } else if (this['u' + i].on) {
                 this['u' + i].on = false;
             }
-        }
-        this.pillAct = lay.pills.length ? lay.pills[0].act : '';
-        if (lay.pills.length) {
-            put(this.p0, lay.pills[0]);
-        } else if (this.p0.on) {
-            this.p0.on = false;
         }
     }
 };

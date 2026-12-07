@@ -24,7 +24,6 @@ var REVIVE_COST = 30;
 function powerFrames(level) {
     return 250 + 50 * level;
 }
-var N_PILL = 8;
 
 var FRAME_MS = 40;           // ~25 fps
 // Kayıt iki yuvaya sırayla yazılır (logic/save.js); eski anahtarlar yedek olarak da tutulur
@@ -110,12 +109,10 @@ function buzz(vib, kind) {
     }
 }
 
-// Arayüz görselleri tek listede (ekran değişince yenilenir), dokunma alanları p0..p7
+// Arayüz görselleri ve dokunma alanları listede (ekran değişince yenilenir)
 function slotData(data) {
     data.ul = [];
-    for (var k = 0; k < N_PILL; k++) {
-        data['p' + k] = { on: false, x: 0, y: 0, w: 4, h: 4 };
-    }
+    data.pl = [];
     return data;
 }
 
@@ -168,7 +165,6 @@ export default {
 
     onInit: function () {
         this.startTimer = null;
-        this.pillAct = [];
         this.shopIdx = 0;
         this.shopTab = 'outfit';
         this.themeSel = 'a';
@@ -333,32 +329,11 @@ export default {
         this.go('resume', null, this.runText);
     },
     // Düğmeler: yerleşim her ekranda hangi düğmenin ne yaptığını söyler (logic/ui.js)
-    onP0: function () {
-        this.onPill(0);
-    },
-    onP1: function () {
-        this.onPill(1);
-    },
-    onP2: function () {
-        this.onPill(2);
-    },
-    onP3: function () {
-        this.onPill(3);
-    },
-    onP4: function () {
-        this.onPill(4);
-    },
-    onP5: function () {
-        this.onPill(5);
-    },
-    onP6: function () {
-        this.onPill(6);
-    },
-    onP7: function () {
-        this.onPill(7);
-    },
-    onPill: function (i) {
-        var act = this.pillAct[i];
+    onPill: function (it) {
+        var act = it && it.act ? it.act : '';
+        if (!act) {
+            return;
+        }
         this.cancelStart();
         this.ignoreTapUntil = Date.now() + 400;
         if (act === 'continue') {
@@ -817,13 +792,11 @@ export default {
         this.uiSig = sig;
         var lay = Ui.layout(st);
         this.ul = lay.sprites;   // liste yalnız ekran ya da değer değişince yenilenir
-        for (i = 0; i < N_PILL; i++) {
-            this.pillAct[i] = i < lay.pills.length ? lay.pills[i].act : '';
-            if (i < lay.pills.length) {
-                put(this['p' + i], lay.pills[i]);
-            } else if (this['p' + i].on) {
-                this['p' + i].on = false;
-            }
+        var pl = [];
+        for (i = 0; i < lay.pills.length; i++) {
+            var q = lay.pills[i];
+            pl.push({ x: q.x, y: q.y, w: q.w, h: q.h, act: q.act });
         }
+        this.pl = pl;
     }
 };

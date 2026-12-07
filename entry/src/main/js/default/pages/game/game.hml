@@ -6,15 +6,8 @@
     <!-- Sabit yuvalar: öğeler her karede yaratılmaz, yalnızca konum/görsel değişir.
          Yuva sayıları logic/core.js içindeki MARK_SLOTS, TREE_SLOTS, ITEM_SLOTS ile aynı olmalı. -->
 
-    <!-- yol izleri (hareket hissi) -->
-    <div class="mark" show="{{m0.on}}" style="left: {{m0.x}}px; top: {{m0.y}}px; width: {{m0.w}}px; height: {{m0.h}}px;"></div>
-    <div class="mark" show="{{m1.on}}" style="left: {{m1.x}}px; top: {{m1.y}}px; width: {{m1.w}}px; height: {{m1.h}}px;"></div>
-    <div class="mark" show="{{m2.on}}" style="left: {{m2.x}}px; top: {{m2.y}}px; width: {{m2.w}}px; height: {{m2.h}}px;"></div>
-    <div class="mark" show="{{m3.on}}" style="left: {{m3.x}}px; top: {{m3.y}}px; width: {{m3.w}}px; height: {{m3.h}}px;"></div>
-    <div class="mark" show="{{m4.on}}" style="left: {{m4.x}}px; top: {{m4.y}}px; width: {{m4.w}}px; height: {{m4.h}}px;"></div>
-    <div class="mark" show="{{m5.on}}" style="left: {{m5.x}}px; top: {{m5.y}}px; width: {{m5.w}}px; height: {{m5.h}}px;"></div>
-    <div class="mark" show="{{m6.on}}" style="left: {{m6.x}}px; top: {{m6.y}}px; width: {{m6.w}}px; height: {{m6.h}}px;"></div>
-    <div class="mark" show="{{m7.on}}" style="left: {{m7.x}}px; top: {{m7.y}}px; width: {{m7.w}}px; height: {{m7.h}}px;"></div>
+    <!-- yol izleri (hareket hissi): küçük liste, her karede yenilenir -->
+    <div for="{{mk}}" class="mark" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
 
     <!-- yol kenarı ağaçları -->
     <image show="{{t0.on}}" src="{{t0.src}}" style="left: {{t0.x}}px; top: {{t0.y}}px; width: {{t0.w}}px; height: {{t0.h}}px;"></image>
@@ -83,8 +76,4 @@
     <image show="{{u17.on}}" src="{{u17.src}}" style="left: {{u17.x}}px; top: {{u17.y}}px; width: {{u17.w}}px; height: {{u17.h}}px;"></image>
     <image show="{{u18.on}}" src="{{u18.src}}" style="left: {{u18.x}}px; top: {{u18.y}}px; width: {{u18.w}}px; height: {{u18.h}}px;"></image>
     <image show="{{u19.on}}" src="{{u19.src}}" style="left: {{u19.x}}px; top: {{u19.y}}px; width: {{u19.w}}px; height: {{u19.h}}px;"></image>
-
-    <!-- dokunma alanları en üstte, saydam (ne yaptıkları logic/ui.js yerleşiminden gelir).
-         Sayı logic/ui.js içindeki PILL_SLOTS ile aynı olmalı. -->
-    <div class="pill" show="{{p0.on}}" onclick="onP0" style="left: {{p0.x}}px; top: {{p0.y}}px; width: {{p0.w}}px; height: {{p0.h}}px;"></div>
 </stack>

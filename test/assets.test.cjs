@@ -25,19 +25,17 @@ test('oyun sayfasındaki sabit yuva sayıları çekirdekle aynı', () => {
   const count = (re) => (GAME_HML.match(re) || []).length;
   assert.equal(count(/show="\{\{i\d+\.on\}\}"/g), Core.C.ITEM_SLOTS);
   assert.equal(count(/show="\{\{t\d+\.on\}\}"/g), Core.C.TREE_SLOTS);
-  assert.equal(count(/show="\{\{m\d+\.on\}\}"/g), Core.C.MARK_SLOTS);
   assert.equal(count(/show="\{\{u\d+\.on\}\}"/g), UiPlay.UI_SLOTS);
-  assert.equal(count(/show="\{\{p\d+\.on\}\}"/g), UiPlay.PILL_SLOTS);
-  assert.equal(count(/for="/g), 0, 'koşu ekranı for kullanmaz');
+  assert.equal(count(/for="/g), 1, 'yalnız yol izleri listede');
+  assert.ok(GAME_HML.includes('for="{{mk}}"'));
   assert.ok(!/<text/.test(GAME_HML));
 });
 
 test('menü sayfası: görseller tek listede, dokunma alanları yuvada', () => {
   const count = (re) => (HML.match(re) || []).length;
-  assert.equal(count(/show="\{\{p\d+\.on\}\}"/g), Ui.PILL_SLOTS);
-  for (let k = 0; k < Ui.PILL_SLOTS; k++) assert.ok(HML.includes(`onclick="onP${k}"`));
-  assert.equal(count(/for="/g), 1);
+  assert.equal(count(/for="/g), 2);
   assert.ok(HML.includes('for="{{ul}}"'));
+  assert.ok(HML.includes('for="{{pl}}" class="pill" onclick="onPill($item)"'));
   assert.ok(!/<text/.test(HML), 'yazılar görsel olmalı (saat yalnız sistem yazı tipini gösterir)');
 });
 

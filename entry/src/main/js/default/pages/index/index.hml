@@ -16,13 +16,6 @@
     <image for="{{ul}}" src="{{$item.src}}" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></image>
 
     <!-- dokunma alanları en üstte, saydam (ne yaptıkları logic/ui.js yerleşiminden gelir).
-         Sayı logic/ui.js içindeki PILL_SLOTS ile aynı olmalı. -->
-    <div class="pill" show="{{p0.on}}" onclick="onP0" style="left: {{p0.x}}px; top: {{p0.y}}px; width: {{p0.w}}px; height: {{p0.h}}px;"></div>
-    <div class="pill" show="{{p1.on}}" onclick="onP1" style="left: {{p1.x}}px; top: {{p1.y}}px; width: {{p1.w}}px; height: {{p1.h}}px;"></div>
-    <div class="pill" show="{{p2.on}}" onclick="onP2" style="left: {{p2.x}}px; top: {{p2.y}}px; width: {{p2.w}}px; height: {{p2.h}}px;"></div>
-    <div class="pill" show="{{p3.on}}" onclick="onP3" style="left: {{p3.x}}px; top: {{p3.y}}px; width: {{p3.w}}px; height: {{p3.h}}px;"></div>
-    <div class="pill" show="{{p4.on}}" onclick="onP4" style="left: {{p4.x}}px; top: {{p4.y}}px; width: {{p4.w}}px; height: {{p4.h}}px;"></div>
-    <div class="pill" show="{{p5.on}}" onclick="onP5" style="left: {{p5.x}}px; top: {{p5.y}}px; width: {{p5.w}}px; height: {{p5.h}}px;"></div>
-    <div class="pill" show="{{p6.on}}" onclick="onP6" style="left: {{p6.x}}px; top: {{p6.y}}px; width: {{p6.w}}px; height: {{p6.h}}px;"></div>
-    <div class="pill" show="{{p7.on}}" onclick="onP7" style="left: {{p7.x}}px; top: {{p7.y}}px; width: {{p7.w}}px; height: {{p7.h}}px;"></div>
+         Liste yalnız ekran değişince yenilenir; onPill(öğe) öğedeki eylemi alır. -->
+    <div for="{{pl}}" class="pill" onclick="onPill($item)" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
 </stack>
