@@ -1,5 +1,5 @@
 <!-- BearLoop - koşu ekranı (466x466) -->
-<stack class="screen" onclick="onTap" onswipe="onSwipe" onlongpress="onLongPress">
+<stack class="screen" ontouchstart="onTouch" onclick="onTap" onswipe="onSwipe" onlongpress="onLongPress">
     <!-- arka plan: koşu ilerledikçe sabah, sonbahar, gece (common/bg_*.png) -->
     <image class="bg" src="{{bgSrc}}"></image>
 
@@ -72,6 +72,4 @@
     <image show="{{u15.on}}" src="{{u15.src}}" style="left: {{u15.x}}px; top: {{u15.y}}px; width: {{u15.w}}px; height: {{u15.h}}px;"></image>
     <image show="{{u16.on}}" src="{{u16.src}}" style="left: {{u16.x}}px; top: {{u16.y}}px; width: {{u16.w}}px; height: {{u16.h}}px;"></image>
     <image show="{{u17.on}}" src="{{u17.src}}" style="left: {{u17.x}}px; top: {{u17.y}}px; width: {{u17.w}}px; height: {{u17.h}}px;"></image>
-    <image show="{{u18.on}}" src="{{u18.src}}" style="left: {{u18.x}}px; top: {{u18.y}}px; width: {{u18.w}}px; height: {{u18.h}}px;"></image>
-    <image show="{{u19.on}}" src="{{u19.src}}" style="left: {{u19.x}}px; top: {{u19.y}}px; width: {{u19.w}}px; height: {{u19.h}}px;"></image>
 </stack>

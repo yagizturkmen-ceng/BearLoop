@@ -125,7 +125,7 @@ function layout(st) {
 }
 
 export default {
-    UI_SLOTS: 20,
+    UI_SLOTS: 18,
     PILL_SLOTS: 1,
     layout: layout
 };

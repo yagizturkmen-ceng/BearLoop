@@ -16,7 +16,7 @@ import Ui from '../../logic/uiplay.js';
 
 // Oyun durumu sayfa nesnesinde değil modülde: saat this'e atanan nesneleri izlemeye alıp bozabiliyor
 var G = null;
-var N_ITEM = 12, N_TREE = 6, N_U = 20;
+var N_ITEM = 12, N_TREE = 6, N_U = 18;
 var FRAME_MS = 40;
 var GO_FILE = 'internal://app/go.json';
 var RES_FILE = 'internal://app/res.json';
@@ -57,7 +57,7 @@ function keepScreen(on) {
 function swipeOff() {
     try {
         if (typeof app.setSwipeToDismiss === 'function') {
-            app.setSwipeToDismiss(false);   // koşuda sağa kaydırma şerit değiştirir, çıkarmaz
+            app.setSwipeToDismiss(true);   // patron seçimi: geri tuşu / sağa kaydırma çıkar (koşu kaydedilir)
         }
     } catch (e) {
         // yoksa geç
@@ -202,30 +202,24 @@ export default {
         }
     },
 
+    // dokunulan yerin x'i (sağ yarı: sağa şerit, sol yarı: zıpla)
+    onTouch: function (e) {
+        var t = e && e.touches && e.touches[0];
+        this.tx = t ? t.globalX : -1;
+    },
     onTap: function () {
         if (this.state === 'play') {
-            this.send('jump');
+            this.send(this.tx > 233 ? 'right' : 'jump');
         } else if (this.state === 'pause') {
             this.resume();
         }
     },
     onSwipe: function (e) {
-        if (this.state === 'pause' && e.direction === 'right') {
-            this.toMenu();      // duraklatmada sağa kaydır: menüye dön (koşu kayıtlı, Devam ile sürer)
-            return;
-        }
         if (this.state !== 'play') {
             return;
         }
         var d = e.direction;
         this.send(d === 'up' ? 'jump' : (d === 'down' ? 'slide' : d));
-    },
-    toMenu: function () {
-        var snap = Core.snapshot(G);
-        this.state = 'done';
-        writeText(RUN_FILE, snap, function () {
-            router.replace({ uri: 'pages/index/index' });
-        });
     },
     onLongPress: function () {
         if (this.state === 'play') {
