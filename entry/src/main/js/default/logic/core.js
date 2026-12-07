@@ -120,7 +120,7 @@ function createRng(seed) {
 }
 // Oyun durumunun içinde saklanan LCG: kaydedilip geri yüklenebilir
 function rnd(s) {
-    if (s.rand) {
+    if (typeof s.rand === 'function') {
         return s.rand();
     }
     s.rng = (s.rng * 1664525 + 1013904223) >>> 0;

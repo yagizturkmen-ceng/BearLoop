@@ -14,6 +14,8 @@ import Slots from '../../logic/slots.js';
 import Power from '../../logic/power.js';
 import Ui from '../../logic/uiplay.js';
 
+// Oyun durumu sayfa nesnesinde değil modülde: saat this'e atanan nesneleri izlemeye alıp bozabiliyor
+var G = null;
 var N_ITEM = 12, N_TREE = 6, N_U = 20;
 var FRAME_MS = 40;
 var GO_FILE = 'internal://app/go.json';
@@ -150,7 +152,7 @@ export default {
         this.lowPower = false;
         this.ticks = 0;
         this.tut = 0;
-        this.game = Core.newGame();
+        G = Core.newGame();
         swipeOff();
         readText(GO_FILE, function (t) {
             self.begin(t);
@@ -192,12 +194,12 @@ export default {
         if (!g) {
             g = Core.newGame(go.opts || {});
         }
-        this.game = g;
+        G = g;
         this.play();
     },
     saveRun: function () {
-        if ((this.state === 'play' || this.state === 'pause') && !this.game.over) {
-            writeText(RUN_FILE, Core.snapshot(this.game));
+        if ((this.state === 'play' || this.state === 'pause') && !G.over) {
+            writeText(RUN_FILE, Core.snapshot(G));
         }
     },
 
@@ -222,7 +224,11 @@ export default {
         this.pause();
     },
     send: function (action) {
-        this.handle(Core.input(this.game, action));
+        try {
+            this.handle(Core.input(G, action));
+        } catch (e) {
+            this.logErr('input', e);
+        }
     },
 
     setState: function (st) {
@@ -232,7 +238,11 @@ export default {
     },
     play: function () {
         this.setState('play');
-        this.render();
+        try {
+            this.render();
+        } catch (e) {
+            this.logErr('render0', e);
+        }
         keepScreen(true);
         this.startWrist();
         this.startLoop();
@@ -248,7 +258,7 @@ export default {
         this.saveRun();
     },
     resume: function () {
-        Core.countdown(this.game);
+        Core.countdown(G);
         this.play();
     },
 
@@ -318,11 +328,11 @@ export default {
     },
     tick: function () {
         try {
-            this.handle(Core.step(this.game));
+            this.handle(Core.step(G));
         } catch (e) {
             this.logErr('step', e);
         }
-        if (this.state === 'play' && this.game.frame % RUN_SAVE_FRAMES === 0 && this.game.count === 0) {
+        if (this.state === 'play' && G.frame % RUN_SAVE_FRAMES === 0 && G.count === 0) {
             this.saveRun();
         }
         if (this.state === 'play' && Power.shouldRender(this.ticks++, this.lowPower)) {
@@ -367,7 +377,7 @@ export default {
         this.stopWrist();
         keepScreen(false);
         this.state = 'done';
-        var g = this.game;
+        var g = G;
         var hv = g.honey;
         g.honey = 0;          // bal menüde toplama eklenir; devamda yeniden sayılmasın
         g.over = false;
@@ -407,7 +417,7 @@ export default {
         }
     },
     render: function () {
-        var v = Core.view(this.game);
+        var v = Core.view(G);
         if (v.bg !== this.bgSrc) {
             this.bgSrc = v.bg;
         }
@@ -441,13 +451,13 @@ export default {
     },
     renderUi: function () {
         var h = this.hud || { score: 0, honey: 0, tip: '' };
-        var sig = this.state + '|' + this.game.score + '|' + h.honey + '|' + h.tip + '|' + h.note + '|' + !!h.close + '|' +
+        var sig = this.state + '|' + G.score + '|' + h.honey + '|' + h.tip + '|' + h.note + '|' + !!h.close + '|' +
             JSON.stringify(h.mini || 0) + '|' + h.left + '|' + h.ltr;
         if (sig === this.uiSig) {
             return;
         }
         this.uiSig = sig;
-        var lay = Ui.layout({ screen: this.state === 'pause' ? 'pause' : 'play', lang: this.set.lang, score: this.game.score,
+        var lay = Ui.layout({ screen: this.state === 'pause' ? 'pause' : 'play', lang: this.set.lang, score: G.score,
             honey: h.honey, tip: h.tip, note: h.note, close: !!h.close, mini: h.mini,
             left: h.left === undefined ? -1 : h.left, ltr: h.ltr });
         for (var i = 0; i < N_U; i++) {
